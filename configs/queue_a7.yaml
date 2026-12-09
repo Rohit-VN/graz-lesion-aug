@@ -1,0 +1,7 @@
+# Optional A7 jobs only (plan F4: appended when the 12 core jobs finish before T0+18 h and units >= 15).
+# Separate file so the core runs are not re-predicted.
+session: gpu
+jobs:
+  - {arm: A7, fold: 0, seed: 0}
+  - {arm: A7, fold: 1, seed: 0}
+  - {arm: A7, fold: 2, seed: 0}

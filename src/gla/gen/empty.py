@@ -53,7 +53,8 @@ def run_empty(cfg, fold: int, which: str = "both", limit: int | None = None, inp
                 host = cv2.imread(str(nd / f"{s.host_filestem}.png"), cv2.IMREAD_GRAYSCALE)
                 prep.append((s, host, *prepare(host, json.loads(s.poly), cfg.generator)))
             seeds = [derive_seed(cfg.global_seed, fold, f"empty|{s.site_id}") for s, *_ in prep]
-            gens = inp.run([p[4] for p in prep], [p[5] for p in prep], "", 1.0, seeds)
+            # prep rows: (site, host, crop, host_crop, mask_native, im512, m512) -> 512 image + 512 mask
+            gens = inp.run([p[5] for p in prep], [p[6] for p in prep], "", 1.0, seeds)
             for (s, host, c, hc, m, _, _), g in zip(prep, gens):
                 comp, comp_c = finish(host, c, hc, m, g, cfg.generator)
                 cst = contrast_stat(comp_c, m)
