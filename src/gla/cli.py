@@ -149,6 +149,22 @@ def lora(fold: List[int] = Opt(..., "--fold"), steps: Optional[int] = None, save
         run_lora(cfg, f, steps, save or None, tag, force)
 
 
+@app.command("pilot")
+def pilot(fold: int = 0, force: bool = False):
+    """F2 mini-sweep on training-fold sites + automatic G2 decision (artifacts/pilot/fold0/g2.json)."""
+    from gla.gen.pool import run_pilot
+    run_pilot(_cfg(), fold, force, log=lambda s: print(s, flush=True))
+
+
+@app.command("pool")
+def pool(fold: List[int] = Opt(..., "--fold"), force: bool = False):
+    """F3 diffusion pool with the G2 config + automatic G3 rule."""
+    from gla.gen.pool import run_pool
+    cfg = _cfg()
+    for f in fold:
+        run_pool(cfg, f, force, log=lambda s: print(s, flush=True))
+
+
 @queue_app.command("run")
 def queue_run(queue: str = Opt("configs/queue_overnight.yaml", "--queue"), optional: bool = False):
     from gla.det.queue import run_queue
