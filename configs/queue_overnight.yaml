@@ -1,0 +1,20 @@
+# Overnight queue (built by CC at G3; this is the template). Runs sequentially on one L4 VM.
+# Each job: build arm -> train -> predict test (blind) -> predict fp_empty / fp_clean. Skips jobs with DONE.
+session: queue
+jobs:
+  - {arm: A0, fold: 0, seed: 0}
+  - {arm: A1, fold: 0, seed: 0}
+  - {arm: A2, fold: 0, seed: 0}
+  - {arm: A3, fold: 0, seed: 0}
+  - {arm: A0, fold: 1, seed: 0}
+  - {arm: A1, fold: 1, seed: 0}
+  - {arm: A2, fold: 1, seed: 0}
+  - {arm: A3, fold: 1, seed: 0}
+  - {arm: A0, fold: 2, seed: 0}
+  - {arm: A1, fold: 2, seed: 0}
+  - {arm: A2, fold: 2, seed: 0}
+  - {arm: A3, fold: 2, seed: 0}
+optional_jobs:   # only if time remains (decided by CC + human after the 12 core jobs)
+  - {arm: A7, fold: 0, seed: 0}
+  - {arm: A7, fold: 1, seed: 0}
+  - {arm: A7, fold: 2, seed: 0}

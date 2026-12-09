@@ -175,3 +175,26 @@ Tools
 - Google Colab CLI: https://github.com/googlecolab/google-colab-cli
 - Claude Code setup: https://code.claude.com/docs/en/setup
 - SD 1.5 inpainting mirror: https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-inpainting
+
+---
+
+## 5. Fast-track (36 h) compression — what changed and why
+
+The user has ~1.5 days. The FAST-36h plan keeps everything needed to answer the primary question rigorously and drops what costs days:
+- **Arms:** A0–A3 only (+A7 optional). These four answer H1–H3; dose (A5/A6), mixing (A4), judge-filtered (A8) and RFS+CP (A9) are future work (A9 only in the fallback).
+- **Detector:** 40 epochs, 1,000 negatives, close_mosaic 5 (≈ 25–35 min/run on L4) → 12 runs fit one night. Same for all arms, so comparisons stay fair; absolute sensitivity may be lower than with longer training (stated as a limitation).
+- **Generator:** 800 LoRA steps max (checkpoints 400/800), 2×2 mini-sweep (steps × guidance) on 20 sites; strength fixed at 1.0, no prompt perturbation. Fewer steps also lowers memorisation risk at n≈30.
+- **Pools:** 300 sites × 3 candidates per fold (need ≥ 4n ≈ 120 accepted).
+- **Execution:** one unattended on-VM queue overnight (laptop not needed); no Kaggle lane (data upload alone would cost an hour).
+- **Statistics:** B = 2,000 bootstrap, 5,000 permutations (enough for CIs/p at this n; documented).
+- **B12 judge:** validation only (AUC on DINOv2) — the user's idea is still tested and reported, without an extra training arm.
+- **Human rating:** one 15-min forced-choice self test (20+20) + label check; the 48-h-apart κ protocol and peer raters are dropped (cannot fit in 36 h).
+- **Kept intact:** patient-grouped folds, leakage assertions, PREREG tag before training, blind evaluation + lock, matched presentations, same-site pairing, memorisation and fingerprint controls, pooled OOF FROC with cluster bootstrap.
+
+## 6. Full automation (AUTO-36h) — what replaced the human steps
+- **Drive mount (interactive) → laptop mirror:** VM works in `/content/gla`; outputs are tarred and pulled with `colab download` after every job; restore pushes them back. Raw data is re-downloadable from figshare, so it is never mirrored.
+- **Human gates → pre-registered automatic rules** (plan §7) with quantitative criteria; every decision written to `reports/gates/`.
+- **G2 visual check → automatic plausibility criteria:** memorisation ≤ 0.30, pass ≥ 0.30, contrast within the real IQR, seam score ≤ P95 of copy-paste seams, quick C2ST AUC ≤ 0.95; one automatic retry chosen by the failing criterion; else fallback.
+- **Turing/rating tests → C2ST + B12 judge AUC + detector-as-judge log** (stated limitation: no human reader).
+- **Interactive Claude Code → `scripts/autopilot.sh`** (headless `claude -p` loop with state in `docs/STATE.md`; permission prompts skipped, bounded by a deny list).
+- **Residual risk:** Colab OAuth expiry or Claude usage limits. The loop backs off on limits (20 min) and flags auth expiry in STATE while continuing laptop-side work.

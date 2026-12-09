@@ -1,13 +1,13 @@
-# lesion presentations per fold assume ~30 real training lesions (P = positive images listed once)
-A0: {name: real_only,       real_repeat: 1, synth: []}
-A1: {name: oversample_x5,   real_repeat: 5, synth: []}
-A2: {name: poisson_cp_4x,   real_repeat: 1, synth: [{source: cp,   ratio: 4, sites: first}]}
-A3: {name: diffusion_4x,    real_repeat: 1, synth: [{source: diff, ratio: 4, sites: first}]}   # PRIMARY
-A4: {name: mixed_4x,        real_repeat: 1, synth: [{source: cp, ratio: 2, sites: first_half}, {source: diff, ratio: 2, sites: second_half}]}
-A5: {name: diffusion_1x,    real_repeat: 1, synth: [{source: diff, ratio: 1, sites: first}]}
-A6: {name: diffusion_10x,   real_repeat: 1, synth: [{source: diff, ratio: 10, sites: first}]}
-A7: {name: diffusion_4x_hn, real_repeat: 1, synth: [{source: diff, ratio: 4, sites: first}, {source: empty, ratio: 4, sites: first, as_negative: true}]}
-A8: {name: diffusion_4x_judge, real_repeat: 1, synth: [{source: diff_judge, ratio: 4, sites: judge_accepted}], requires_gate: G4}
-A9: {name: oversample_x5_cp_4x, real_repeat: 5, synth: [{source: cp, ratio: 4, sites: first}], optional: true}   # Ghiasi-style RFS+CP, exploratory
-priority: [A0, A1, A2, A3, A7, A5, A6, A4, A8, A9]
+# FAST-36h arms. n = number of real training-fold lesion annotations.
+# Site semantics: diff_order = diffusion-accepted sites in the fold's fixed random site order.
+# 'first' = first ratio*n sites of diff_order. CP/empty use the SAME sites (paired); substitutions logged.
+A0: {name: real_only,     real_repeat: 1, synth: []}
+A1: {name: oversample_x5, real_repeat: 5, synth: []}
+A2: {name: poisson_cp_4x, real_repeat: 1, synth: [{source: cp,   ratio: 4, sites: first}]}
+A3: {name: diffusion_4x,  real_repeat: 1, synth: [{source: diff, ratio: 4, sites: first}]}   # PRIMARY
+A7: {name: diffusion_4x_hn, real_repeat: 1, optional: true,
+     synth: [{source: diff, ratio: 4, sites: first}, {source: empty, ratio: 4, sites: first, as_negative: true}]}
+# fallback only (generator fails at G2):
+A9: {name: oversample_x5_cp_4x, real_repeat: 5, fallback_only: true, synth: [{source: cp, ratio: 4, sites: first}]}
+priority: [A0, A1, A2, A3, A7]
 mvr: [A0, A1, A2, A3]

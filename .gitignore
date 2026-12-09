@@ -1,0 +1,12 @@
+mirror/
+data/
+cache/
+runs/
+*.pt
+*.safetensors
+*.tgz
+*.tar
+.env
+kaggle.json
+logs/
+!reports/figs/

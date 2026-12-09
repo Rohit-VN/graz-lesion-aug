@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(colab:*)", "Bash(python:*)", "Bash(python3:*)", "Bash(pip:*)", "Bash(uv:*)",
+      "Bash(git:*)", "Bash(make:*)", "Bash(pytest:*)", "Bash(bash scripts/*)", "Bash(scripts/*)",
+      "Bash(tar:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(mkdir:*)", "Bash(cp:*)", "Bash(mv:*)",
+      "Bash(date:*)", "Bash(sleep:*)", "Bash(curl:*)", "Bash(wget:*)", "Bash(powercfg.exe:*)"
+    ],
+    "deny": [
+      "Bash(sudo:*)",
+      "Bash(rm -rf /*)", "Bash(rm -rf ~*)", "Bash(rm -rf $HOME*)",
+      "Bash(git push --force*)", "Bash(git push -f*)",
+      "Bash(colab repl*)", "Bash(colab console*)", "Bash(colab auth*)", "Bash(colab drivemount*)", "Bash(colab logout*)"
+    ]
+  }
+}

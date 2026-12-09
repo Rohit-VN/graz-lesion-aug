@@ -1,0 +1,14 @@
+# AUTO-36h: everything on the VM under /content/gla; persistence = laptop mirror via `colab download`. No Google Drive.
+vm_root: /content/gla
+drive_root: /content/gla          # kept for code that expects this key
+raw_dir: /content/gla/raw
+local_cache: /content/gla/cache
+work_dir: /content/gla/work
+hf_home: /content/gla/hf_cache
+cache_dir: /content/gla/cache
+artifacts_dir: /content/gla/artifacts
+runs_dir: /content/gla/runs
+preds_dir: /content/gla/preds
+logs_dir: /content/gla/logs
+results_dir: /content/gla/results
+laptop_mirror: mirror             # relative to the repo root on the laptop

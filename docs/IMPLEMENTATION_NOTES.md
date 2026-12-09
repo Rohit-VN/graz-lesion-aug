@@ -1,5 +1,7 @@
 # IMPLEMENTATION_NOTES.md — Code skeletons for the error-prone parts
 
+> AUTO-36h: the VM root is `/content/gla` (no Google Drive); persistence is the laptop `mirror/` via `scripts/remote/sync.sh` (§11). Kaggle (§7 notes) is not used.
+
 These are reference skeletons to cut debugging time. They are deliberately close to working code, but **verify every library call against the installed version** (diffusers/ultralytics/colab-cli APIs move). Where a skeleton conflicts with the actual file layout you discover (e.g., Supervisely JSON keys), trust the data and update this file.
 
 ---
@@ -28,11 +30,11 @@ colab exec -s "$S" -f /tmp/gla_install.py
 #!/usr/bin/env bash
 set -euo pipefail
 S=${1:?session}; JOB=${2:?job_id}; CMD=${3:?command}
-DRIVE=/content/drive/MyDrive/graz-lesion-aug
+DRIVE=/content/gla
 cat > /tmp/gla_launch_${JOB}.py <<PY
 import subprocess, pathlib, os
 log = pathlib.Path("${DRIVE}/logs/${JOB}.log"); log.parent.mkdir(parents=True, exist_ok=True)
-env = dict(os.environ, HF_HOME="${DRIVE}/hf_cache", PYTHONUNBUFFERED="1", GLA_PATHS="configs/paths_modeA.yaml")
+env = dict(os.environ, HF_HOME="${DRIVE}/hf_cache", PYTHONUNBUFFERED="1", GLA_PATHS="configs/paths_auto.yaml")
 p = subprocess.Popen(["bash", "-lc", "cd /content/repo && ${CMD}"], stdout=open(log, "ab"),
                      stderr=subprocess.STDOUT, start_new_session=True, env=env)
 pathlib.Path("${DRIVE}/logs/${JOB}.pid").write_text(str(p.pid))
@@ -45,7 +47,7 @@ colab exec -s "$S" -f /tmp/gla_launch_${JOB}.py
 ```bash
 #!/usr/bin/env bash
 S=${1:?session}; JOB=${2:?job_id}
-DRIVE=/content/drive/MyDrive/graz-lesion-aug
+DRIVE=/content/gla
 cat > /tmp/gla_poll.py <<PY
 import os, pathlib, subprocess
 pid = int(pathlib.Path("${DRIVE}/logs/${JOB}.pid").read_text())
@@ -57,7 +59,7 @@ print(subprocess.run("nvidia-smi --query-gpu=utilization.gpu,memory.used --forma
 PY
 colab exec -s "$S" -f /tmp/gla_poll.py
 ```
-If `colab exec` returns 404/401: the VM was pruned → `colab new`, ask the human to `colab drivemount`, `push_code.sh`, relaunch (jobs resume).
+If `colab exec` returns 404/401: the VM was pruned → `scripts/remote/restore.sh` (new VM, push code, rebuild data, upload mirrored artifacts, relaunch; jobs resume).
 
 ---
 
@@ -295,3 +297,58 @@ Grouped jackknife: 50 patient groups (stratified so lesion-bearing patients are 
 ## 9. Rating / Turing app (single HTML)
 
 Generate with Python: embed PNG crops as base64 `<img>`; JSON of item ids (no labels in the page; keep the answer key in a separate CSV the rater never opens). Pages of 10; keyboard `1`/`2` (or `Y`/`N`); for the Turing mode, disable "Next" until exactly 5 items on the page are marked "synthetic". Save progress in `localStorage` inside try/catch; "Download CSV" builds a Blob from the answers (item_id, answer, timestamp, rater, session). Show nothing about truth until the end.
+
+---
+
+## 10. On-VM queue runner (FAST-36h overnight run)
+
+`gla queue run --queue configs/queue_overnight.yaml` — launched once with `scripts/remote/launch.sh queue queue "..."`.
+```python
+import time, json, threading, pathlib, traceback
+def heartbeat(path, stop):
+    while not stop.is_set():
+        path.write_text(time.strftime("%Y-%m-%d %H:%M:%S")); stop.wait(60)
+
+def run_queue(queue_cfg, cfg):
+    drive = pathlib.Path(cfg.paths.drive_root); logs = drive / "logs"; logs.mkdir(parents=True, exist_ok=True)
+    stop = threading.Event(); threading.Thread(target=heartbeat, args=(logs / "queue_heartbeat.txt", stop), daemon=True).start()
+    status = []
+    for job in queue_cfg.jobs:
+        run_dir = drive / "runs" / f"{job.arm}_f{job.fold}_s{job.seed}"
+        t0 = time.time(); state = "skipped (DONE)"
+        try:
+            if not (run_dir / "DONE").exists():
+                data_yaml = build_arm(job.arm, job.fold, cfg)          # idempotent; assert_no_leak inside
+                train_arm(run_dir, data_yaml, cfg.detector, job.seed)  # resumes from last.pt
+            for s in ("test", "fp_empty", "fp_clean"):
+                predict(run_dir, job.fold, s, cfg)                     # skips if parquet + manifest exist
+            state = "ok"
+        except Exception:
+            state = "FAILED"; (logs / f"queue_{job.arm}_f{job.fold}.err").write_text(traceback.format_exc())
+        status.append((job.arm, job.fold, job.seed, state, round((time.time() - t0) / 60, 1)))
+        (logs / "queue_status.md").write_text("| arm | fold | seed | state | min |\n|---|---|---|---|---|\n" +
+            "\n".join(f"| {a} | {f} | {s} | {st} | {m} |" for a, f, s, st, m in status))
+    stop.set()
+```
+A failed job is logged and the queue continues (one bad run must not block the other 11). The first thing Claude Code does in the morning: read `queue_status.md` and `queue_heartbeat.txt` (via `colab exec` with a tiny cat script); if the heartbeat is stale > 10 min and jobs remain, the VM was pruned → `scripts/remote/restore.sh gpu`, then relaunch the queue (DONE jobs are skipped; the interrupted run resumes from `last.pt`).
+
+## 11. Sync / restore without Drive (AUTO-36h)
+`scripts/remote/sync.sh S path1 path2 ...`
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+S=$1; shift; TS=$(date +%Y%m%d_%H%M%S); LAST=$(cat mirror/.last_sync 2>/dev/null || echo "1970-01-01")
+cat > /tmp/gla_pack.py <<PY
+import subprocess
+paths = " ".join("$*".split())
+subprocess.run(f"cd /content/gla && tar czf /content/gla/sync_${TS}.tgz --newer-mtime='${LAST}' {paths} 2>/dev/null || true", shell=True)
+print("packed")
+PY
+colab exec -s "$S" -f /tmp/gla_pack.py
+mkdir -p mirror && colab download -s "$S" /content/gla/sync_${TS}.tgz mirror/sync_${TS}.tgz
+tar xzf mirror/sync_${TS}.tgz -C mirror && rm mirror/sync_${TS}.tgz
+date -Iseconds > mirror/.last_sync; echo "| $TS | $S | $* |" >> mirror/SYNC_LOG.md
+```
+Typical paths: `cache/meta cache/splits artifacts/sites artifacts/lora artifacts/synth runs preds logs reports results`. Skip `raw` and `cache/img_*` (re-creatable). For large first syncs (synthetic pools), sync per fold.
+
+`scripts/remote/restore.sh S`: `colab new -s S --gpu L4` → `push_code.sh S` → `launch.sh S restore_data "python -m gla.cli data all --skip-if-done"` (poll until done) → tar `mirror/{artifacts,runs,preds,cache/meta,cache/splits}` → `colab upload` → extract under `/content/gla` → relaunch the interrupted command (DONE markers and `last.pt` make it resume).

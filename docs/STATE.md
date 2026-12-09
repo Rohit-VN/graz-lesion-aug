@@ -1,14 +1,11 @@
-# STATE.md — Live project state (Claude Code updates this after every task)
+# STATE.md — Live project state (AUTO-36h; Claude Code updates every iteration)
 
-- **Phase:** P0 (not started)
+- **T0:** see results/T0.txt · **Now:** — · **Hours used/left:** —
+- **Phase:** F0 (not started)
 - **Last completed task:** —
-- **Next action:** P0.1 create repo layout
-- **Execution mode:** A (local Claude Code + Colab CLI) — liveness test: not run
+- **Next action:** F0.1 minimal repo + remote scripts; F0.3 create `data` VM and launch the data job ASAP
 - **Running jobs:** none
-  | job_id | lane (colab session / kaggle slug) | started | ETA | log |
-  |---|---|---|---|---|
-- **Gates:** G0 ☐ · G1 ☐ · G2 ☐ · G3 ☐ · G4 ☐ · G5 ☐
-- **Locked values:** S = ? · E = ? · negatives = 2000 · generator steps/guidance/strength/σ = ?
-- **Budget used:** Colab units ? / 100 · Kaggle GPU-h ? / 30 per week
-- **Open questions for the human:** —
-- **Deviations logged:** none
+- **Gate decisions:** G0 ☐ · G1 ☐ · G2 ☐ · G3 ☐ · G5 ☐ (details in reports/gates/)
+- **Locked values:** imgsz ? · epochs ? · LoRA steps ? · guidance ?
+- **Budget:** start units ? · used ?
+- **Issues:** —

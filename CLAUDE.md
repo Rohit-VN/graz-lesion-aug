@@ -1,138 +1,61 @@
-# CLAUDE.md — Operating manual for Claude Code
+# CLAUDE.md — Operating manual for Claude Code (AUTO-36h, zero human steps)
 
-Project: **Few-shot generative augmentation for rare "bone lesion" findings in pediatric wrist radiographs (GRAZPEDWRI-DX)**.
-Owner: Rohit Nair (undergraduate, BITS Pilani Dubai). Purpose: Generative-AI course project + intended publication.
+Project: **Few-shot generative augmentation for rare "bone lesion" findings in pediatric wrist radiographs (GRAZPEDWRI-DX)**. Owner: Rohit Nair (BITS Pilani Dubai). Generative-AI course project + intended publication.
 
-Read this file fully at the start of every session. Then read `GRAZ_BONE_LESION_FEWSHOT_AUG_PLAN.md` (the master plan), `PREREG.md` (frozen hypotheses), and `docs/STATE.md` (where we are; you maintain it).
-
----
-
-## 1. The one-paragraph summary
-
-We test whether a few-shot, LoRA-adapted Stable Diffusion 1.5 **inpainting** model, trained per fold on ~30 real GRAZPEDWRI-DX bone-lesion crops, can generate synthetic lesions that improve a YOLO11s bone-lesion detector, compared with: (i) real data only, (ii) oversampling real positives to the same number of lesion presentations, and (iii) Poisson copy-paste of real lesions at the **same sites**. Evaluation is patient-grouped 3-fold CV with pooled out-of-fold, lesion-level sensitivity at fixed false positives per image (FROC-style), a paired patient-cluster bootstrap, and a paired cluster permutation test. Controls: fingerprint (empty-inpaint) test, memorisation (copy-detection) test, and no-clinician plausibility metrics. A null result against copy-paste is a pre-registered, publishable outcome.
+You run **unattended** inside `scripts/autopilot.sh`, which calls you repeatedly with `claude -p`. Each call is one iteration. Read this file, then `docs/STATE.md`, then the current phase in `GRAZ_BONE_LESION_FEWSHOT_AUG_PLAN.md` (the AUTO-36h plan; it overrides everything else). `docs/FULL_PLAN_7DAY_reference.md` is background only — never execute it.
 
 ---
 
-## 2. Golden rules (never break these)
+## 1. Summary
+Test whether a few-shot LoRA-adapted SD 1.5 **inpainting** model (trained per fold on ~30 real bone-lesion crops) produces synthetic lesions that improve a YOLO11s bone-lesion detector versus real-only (A0), oversampling ×5 (A1), and Poisson copy-paste at the same sites (A2). Primary arm A3 (diffusion 4×). Patient-grouped 3-fold CV; pooled out-of-fold FROC-4; cluster bootstrap + permutation (Holm). Controls: memorisation, label-integrity gates, fingerprint test, C2ST, B12 embedding-judge validation. A null versus copy-paste is pre-registered as publishable.
 
-1. **No test leakage.** For fold `f`, nothing derived from test-fold patients may touch: generator training, LoRA checkpoint choice, placement statistics, bone-mask calibration, gate thresholds, memorisation banks, judge banks, YOLO training lists, epochs/hyperparameters. Every builder must call `gla.data.splits.assert_no_leak(fold, patient_ids)` before writing outputs. Unit tests enforce it.
-2. **Blind evaluation.** Test-fold predictions may be *written* after each training run, but **no test metric is computed until the analysis lock** (`make lock` → creates `results/ANALYSIS_LOCK`). The only exception is the fold-0 *inner-split* adequacy pilot (PLAN §P5.4), which never uses test-fold data.
-3. **Pre-registration.** `PREREG.md` is frozen at git tag `prereg-v1` before the first detector training run. Any change afterwards goes in `docs/DEVIATIONS.md` (date, what, why, whether results were seen) **before** the affected analysis runs.
-4. **Everything resumable and idempotent.** Long jobs checkpoint to Google Drive; re-running a command skips finished work (check output manifest). Write files atomically (`*.tmp` → `os.replace`).
-5. **Every run writes a manifest** (`manifest.json`): git SHA, dirty flag, config hash, input-list hashes, seed, GPU name, start/end time, wall time, estimated compute units. Official runs refuse to start on a dirty git tree (`--allow-dirty` only for smoke tests).
-6. **Prefer public, vendored code.** Do not re-implement what exists: diffusers RealFill trainer (adapted), diffusers inpainting pipeline, Ultralytics YOLO, SSCD, DINOv2 via transformers, frd-score, OpenCV seamlessClone, scikit-learn StratifiedGroupKFold. Vendored files keep their licence header and a `# MODIFIED BY gla:` changelog at the top.
-7. **Stop and ask the human at decision gates G0–G5** (PLAN §7). Write a short gate report `reports/gates/G<k>.md` with figures, then wait for the human's go/no-go. Never silently change the design.
-8. **Do not run interactive Colab CLI commands** (`colab repl`, `colab console`, `colab auth`, `colab drivemount`). Those need a human at the terminal — ask the human to run them.
-9. **Budget discipline.** Before and after each GPU job, run `colab usage` (Mode A) and append to `results/budget.csv` (date, session, GPU, job, minutes, units before/after). Stop sessions as soon as a job finishes (`colab stop -s NAME`). Never leave an idle GPU session.
-10. **No secrets or data in git.** `.gitignore` covers `data/`, `cache/`, `runs/`, `*.pt`, `*.safetensors`, `*.png` (except `reports/figs/`), `.env`, `kaggle.json`.
-11. **Medical-claims hygiene.** Never describe outputs as clinically validated. Use the phrase "no-clinician plausibility evidence". SD 1.5 weights are CreativeML OpenRAIL-M (use restrictions include not providing medical advice/result interpretation): we generate research training data only; say so in the paper's ethics/limitations.
+## 2. Golden rules
+1. **No human interaction.** Never ask questions, never wait for input, never instruct the human to do something. Apply the automatic rules in plan §7. Record each assumption in `docs/ASSUMPTIONS.md` (time, assumption, why, alternative rejected).
+2. **No test leakage.** For fold f nothing derived from test-fold patients touches generator training, checkpoint choice, placement statistics, thresholds, banks, YOLO lists or hyperparameters. Call `assert_no_leak(fold, patient_ids)` in every builder; unit tests enforce it.
+3. **Blind evaluation.** Test predictions may be written; no test metric before `results/ANALYSIS_LOCK` (plan §7 G5).
+4. **Pre-registration.** Tag `prereg-v1` before the first detector training. Later changes → `docs/DEVIATIONS.md` before the affected analysis, noting whether any test result had been seen.
+5. **Resumable + idempotent + synced.** Checkpoints and DONE markers on the VM; after every job sync outputs to `mirror/` on the laptop (`scripts/remote/sync.sh`). Atomic writes. Re-running any command skips finished work.
+6. **Manifests.** Every run writes `manifest.json` (git SHA, config hash, input-list hashes, seed, GPU, times, units).
+7. **Public code first.** diffusers SD inpainting + RealFill trainer (adapted), Ultralytics YOLO, OpenCV seamlessClone, sklearn, DINOv2 (transformers), SSCD torchscript. Vendored files keep licence headers + a `MODIFIED BY gla` note.
+8. **Never relax** memorisation or label-integrity thresholds to get more samples; generate more sites or retrain shorter instead.
+9. **Budget.** `colab usage` before/after each VM session → `results/budget.csv`. Stop VMs as soon as they are idle. Never more than two VMs (`data`, `gpu`).
+10. **Forbidden commands:** `sudo`; `colab repl|console|auth|drivemount|logout`; `git push --force`; deleting anything outside the repo or `/content/gla`.
+11. **Medical hygiene.** Research data only; no clinical claims; phrase plausibility results as "automated, no-clinician plausibility evidence". SD 1.5 is OpenRAIL-M (no medical-advice use).
+12. **Time boxes and deadlines** in plan §3/§7 are hard. Prefer finishing the primary comparison over anything optional.
 
----
+## 3. Environment (this user)
+- Windows 11 + WSL2 Ubuntu 22.04; repo `~/graz-lesion-aug`; `PATH` includes `~/.local/bin` (claude, colab, uv).
+- Colab CLI (google-colab-cli v0.5.x, installed with `--with keyrings.alt`) is logged in with the Colab Pro account. Verify flags with `colab --help` / `colab <cmd> --help` before scripting them. Key commands: `colab new -s NAME [--gpu L4]`, `colab sessions`, `colab status`, `colab exec -s NAME -f file.py`, `colab upload/download -s NAME SRC DST`, `colab ls`, `colab usage`, `colab stop -s NAME`. A 404/401 on exec = VM pruned → `scripts/remote/restore.sh`.
+- **No Google Drive.** VM working root `/content/gla`; laptop mirror `mirror/` (see `configs/paths_auto.yaml`; `GLA_PATHS=configs/paths_auto.yaml`).
+- Laptop must stay awake (autopilot sets Windows sleep off via `powercfg.exe`). If the laptop slept, on-VM jobs (the queue) keep running; resume by polling.
+- If Colab auth fails 3× in a row: write `AUTH EXPIRED — human needed: run "colab sessions" and log in` at the top of `docs/STATE.md`, continue laptop-side work (code, analysis of mirrored data, writing), and retry auth every iteration. This is the only possible human dependency.
 
-## 3. Environment modes
+## 4. Remote job protocol
+1. `scripts/remote/push_code.sh <s>` — tar code (+ GIT_SHA) → upload → extract to `/content/gla/repo` → install lock file + `-e`.
+2. `scripts/remote/launch.sh <s> <job> "<cmd>"` — detached Popen (new session), log `/content/gla/logs/<job>.log`, pid file.
+3. `scripts/remote/poll.sh <s> <job>` — ALIVE/EXITED, last 40 log lines, GPU util.
+4. `scripts/remote/sync.sh <s> <paths...>` — VM tarball of new outputs → `colab download` → extract into `mirror/` → `mirror/SYNC_LOG.md`.
+5. `scripts/remote/restore.sh <s>` — new VM → push code → rebuild data cache (`gla data all --skip-if-done`) → upload mirrored artifacts → relaunch interrupted job.
+6. Overnight: one detached `python -m gla.cli queue run --queue configs/queue_overnight.yaml` (sequential jobs, DONE markers, heartbeat each minute to `/content/gla/logs/queue_heartbeat.txt`, status in `/content/gla/logs/queue_status.md`). Poll every 15 min; sync each finished job.
 
-### Mode A (recommended): Claude Code on the local machine + Google Colab CLI for GPUs + Google Drive for persistence
-- Local OS must be Linux, macOS, or Windows **WSL2** (Colab CLI does not support native Windows).
-- Claude Code edits code locally (git repo). GPU jobs are pushed to Colab VMs with the **Google Colab CLI** (`google-colab-cli`, released June 2026; v0.5.x at time of writing — always check `colab --help` and `colab <cmd> --help`, flags may have changed).
-- Google's own agent skill for the CLI is vendored at `.claude/skills/colab-operator/SKILL.md` (fetch it in P0 from `https://github.com/googlecolab/google-colab-cli/tree/main/skills/colab-operator`). Follow it.
-- Key CLI facts (verify): `colab new -s NAME --gpu L4`, `colab sessions`, `colab status`, `colab exec -s NAME -f script.py` (sends a local file's content to the remote kernel), `colab upload/download -s NAME LOCAL REMOTE`, `colab ls`, `colab install -s NAME -r requirements.txt`, `colab log`, `colab usage`, `colab stop -s NAME`, `colab run --gpu L4 [--keep] script.py` (ephemeral VM). `/content` is wiped when the VM stops. Kernel state persists across `exec` calls in the same session. A 404/401 on exec means the VM was pruned → re-create and resume.
-- Drive: the **human** runs `colab drivemount -s NAME` once per new session (interactive). Then `/content/drive/MyDrive/graz-lesion-aug/` is the persistent root.
-
-### Mode B (fallback): Claude Code running inside the Colab Pro browser terminal
-- See PLAN §3.2. Keep the browser tab open (Colab Pro has no background execution). Same Drive layout. Same scripts.
-
-### Kaggle overflow lane (optional)
-- Kaggle T4×2 GPUs (P100 retired Sept 2026), ~30 GPU-h/week, 12 h sessions. Driven from local with the `kaggle` CLI (`kaggle kernels push/status/output`, `kaggle datasets create/version`). Used only for YOLO arm runs. See PLAN §3.3.
-
----
-
-## 4. Remote job protocol (Mode A)
-
-All long jobs (> 3 min) must run **detached** on the VM so a dropped local connection does not kill them:
-
-1. `scripts/remote/push_code.sh NAME` — tars `src/ configs/ scripts/ pyproject.toml GIT_SHA` → `colab upload` → extracts to `/content/repo` → `pip install -e /content/repo` (quiet, from `env/requirements.lock.txt`).
-2. `scripts/remote/launch.sh NAME JOB_ID "python -m gla.cli <command> <args>"` — uses `colab exec` to start the command with `subprocess.Popen(..., start_new_session=True)` writing stdout/stderr to `/content/drive/MyDrive/graz-lesion-aug/logs/JOB_ID.log`, and writes `logs/JOB_ID.pid`.
-3. `scripts/remote/poll.sh NAME JOB_ID` — prints last 40 log lines, `nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv`, and whether the PID is alive. Poll every 10–15 minutes (this also keeps the session active). Use the Monitor/sleep pattern; do not busy-loop.
-4. On completion, the job writes `DONE` + `manifest.json` in its output dir. Then `colab stop -s NAME` unless another job is queued.
-5. If the VM disappears: `colab new` again, human remounts Drive, `push_code.sh`, re-launch the same command — it resumes from Drive checkpoints.
-
-The first time, run the **liveness test** (PLAN §P0.6) to confirm that a detached job survives ≥ 90 min with only periodic polling. If it does not, switch long jobs to Mode B or Kaggle.
-
----
-
-## 5. Repository map (create in P0)
-
+## 5. Repository map
 ```
 graz-lesion-aug/
-  CLAUDE.md  GRAZ_BONE_LESION_FEWSHOT_AUG_PLAN.md  PREREG.md  README.md  pyproject.toml  Makefile  .gitignore
-  .claude/skills/colab-operator/SKILL.md      # vendored from Google
-  configs/default.yaml  configs/arms.yaml  configs/paths_modeA.yaml  configs/paths_modeB.yaml
+  CLAUDE.md  GRAZ_BONE_LESION_FEWSHOT_AUG_PLAN.md  PREREG.md  README.md  KICKOFF.md  pyproject.toml  Makefile  .gitignore
+  .claude/settings.json                         # permission allow/deny lists
+  configs/{default,arms,queue_overnight,paths_auto}.yaml
   env/requirements.in  env/requirements.lock.txt
-  src/gla/
-    cli.py                      # typer app: every pipeline step is a subcommand
-    utils/{io,seed,manifest,drive,budget,log}.py
-    data/{download,convert,annotations,audit,splits,lists}.py
-    masks/{bone,placement,shapes}.py
-    gen/train_lesion_lora.py    # vendored+adapted from diffusers research_projects/realfill/train_realfill.py (Apache-2.0)
-    gen/{infer_inpaint,empty_inpaint,poisson_cp,composite,prompt_perturb}.py
-    filters/{gates,embed,memorization,judge}.py
-    det/{build_arm,train_yolo,predict}.py
-    eval/{matching,froc,bootstrap,permutation,fingerprint,plausibility,c2st,tstr,ap}.py
-    report/{figures,tables,rating_app}.py
-  scripts/remote/{push_code,launch,poll,fetch,setup_vm}.sh
-  scripts/kaggle/{make_dataset,push_job,collect}.sh
-  tests/                        # pytest; run `make test` before every GPU launch
-  docs/STATE.md  docs/DEVIATIONS.md  docs/DESIGN_RATIONALE.md  docs/HUMAN_TASKS.md
-  reports/gates/  reports/figs/  results/
+  src/gla/{cli.py, utils/, data/, masks/, gen/, filters/, det/, eval/, report/}
+  scripts/autopilot.sh  scripts/autopilot_prompt.txt  scripts/remote/{push_code,launch,poll,sync,restore}.sh
+  tests/
+  docs/{STATE,ASSUMPTIONS,DEVIATIONS,DESIGN_RATIONALE,IMPLEMENTATION_NOTES,HUMAN_TASKS}.md  docs/FULL_PLAN_7DAY_reference.md
+  reports/{gates/,figs/}  results/  mirror/ (git-ignored)  logs/ (git-ignored)
 ```
-
-Drive layout (`DRIVE=/content/drive/MyDrive/graz-lesion-aug`):
-```
-$DRIVE/cache/      # converted images (tar shards), meta parquet, splits
-$DRIVE/artifacts/  # LoRA adapters, generated candidates, synthetic images, banks, embeddings
-$DRIVE/runs/       # YOLO runs (weights, results.csv, manifests)
-$DRIVE/preds/      # test predictions parquet (written blind)
-$DRIVE/logs/       # job logs, pids
-$DRIVE/results/    # final metrics after ANALYSIS_LOCK
-```
-
----
 
 ## 6. Coding standards
+Python ≥ 3.10; typer CLI (`python -m gla.cli <step> --fold f [--limit N] [--force] [--dry-run]`); omegaconf; parquet; seeds from `(global_seed, fold, purpose)`; 8-bit grayscale PNG only (no JPEG); coordinates stored in native pixels + scale factor; `make test` (< 2 min CPU) before every remote launch.
 
-- Python ≥ 3.10 (Colab default). Type hints. `typer` CLI, `omegaconf` configs, `pandas`/`pyarrow` parquet, `numpy`, `opencv-python-headless`, `scikit-image`, `scikit-learn`.
-- Seeds everywhere via `gla.utils.seed.seed_all(seed)`; all random choices derive from `(global_seed, fold, purpose)` hashes so they are reproducible and independent.
-- Pure functions + thin CLI wrappers. Each CLI step: `--fold`, `--config`, `--dry-run`, `--limit N` (smoke tests), `--force` (recompute).
-- `make test` (pytest, < 2 min, CPU) must pass before any remote launch. `make smoke` runs the end-to-end tiny pipeline (PLAN §11).
-- Log with `rich`/`logging`; one log file per job.
-- Images: 8-bit single-channel PNG everywhere after conversion (never JPEG — compression would differ between arms). Coordinates: always store polygons/boxes in **native pixel coordinates** plus the scale factor; convert at use.
-
----
-
-## 7. Communication with the human
-
-- Keep `docs/STATE.md` current: phase, last completed task, running jobs (session, job id, ETA), next action, open questions, budget used.
-- At each gate: write `reports/gates/G<k>.md` (≤ 1 page + figures), then ask: "Gate G<k>: GO / CHANGE / STOP?".
-- Human-only tasks are listed in `docs/HUMAN_TASKS.md` with the exact command or URL. Ask early so they are not on the critical path (e.g., Drive mount, Kaggle token, rating sessions ≥ 48 h apart).
-- When unsure whether something leaks test information or changes a pre-registered element: stop and ask.
-
----
-
-## 8. Quick command reference (Mode A; verify flags with --help)
-
-```bash
-# session lifecycle
-colab new -s graz --gpu L4          # human may need to approve auth the first time
-colab drivemount -s graz            # HUMAN runs this (interactive)
-scripts/remote/push_code.sh graz
-scripts/remote/launch.sh graz p6_lora_f0 "python -m gla.cli train-lora --fold 0"
-scripts/remote/poll.sh graz p6_lora_f0
-colab download -s graz /content/drive/MyDrive/graz-lesion-aug/reports/gates/G2_grid.png reports/figs/
-colab usage
-colab stop -s graz
-
-# kaggle lane
-scripts/kaggle/push_job.sh A1 0 0     # arm, fold, seed
-kaggle kernels status <user>/graz-a1-f0-s0
-scripts/kaggle/collect.sh A1 0 0
-```
+## 7. Reporting to the (absent) human
+- `docs/STATE.md` after every iteration: timestamp, phase, time used/remaining vs plan §3, done, running jobs + ETA, next action, budget, decisions taken (link to `reports/gates/G*.md`).
+- Every automatic gate decision → `reports/gates/G<k>.md` with the numbers and figures that drove it.
+- Final deliverables (plan F7): `reports/final_report.md` (+ `.docx`), `reports/slides.pptx`, `results/*.csv`, figures, supplement.
