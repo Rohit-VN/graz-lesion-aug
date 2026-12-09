@@ -113,6 +113,13 @@ def summarise(df: pd.DataFrame, B: int, n_perm: int) -> str:
     lines += ["", "Coverage at Δ = 0 is of the true value 0; at Δ > 0 it is of the simulation-mean estimate (proxy for the "
               "true pooled difference). Rejection at Δ = 0 is the empirical type-I error (nominal 0.05, unadjusted); at "
               "Δ = 0.20 it is the power of a single contrast before Holm.",
-              "", "Interpretation is automatic: power < 0.8 at 20 pp confirms the stated MDE ≈ 15–20 pp is optimistic or "
-              "borderline; a null result is reported as 'no detectable difference at this sample size'."]
+              ""]
+    g0 = df[df.true_diff == 0]; g1 = df[df.true_diff > 0]
+    t1 = float((g0.p < 0.05).mean()) if len(g0) else np.nan
+    pw = float((g1.p < 0.05).mean()) if len(g1) else np.nan
+    lines.append("Automatic reading: type-I error " + ("within" if t1 <= 0.08 else "ABOVE") + f" tolerance ({t1:.3f} vs "
+                 "0.05 ± MC error); power at 20 pp " + (f"{pw:.2f} ≥ 0.8 → the stated MDE ≈ 15–20 pp is supported"
+                 if pw >= 0.8 else f"{pw:.2f} < 0.8 → the stated MDE is optimistic") +
+                 " (simulation world, not the study data). A null result is reported as 'no detectable difference at "
+                 "this sample size'.")
     return "\n".join(lines) + "\n"

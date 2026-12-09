@@ -116,3 +116,12 @@ def test_judge_scores_lopo_and_blob():
     c = np.full((40, 40), 128, np.uint8)
     b = gaussian_blob(c, rng)
     assert b.shape == c.shape and b.min() < 128 and b[0, 0] == 128
+
+
+def test_bootstrap_fold_without_lesions_is_finite():
+    rng, truths, zs = _world(5)
+    arms = [FoldArm.build(sim_preds(rng, t, z, 0.0), t) for t, z in zip(truths, zs)]
+    w = [np.ones(len(t.patients)) for t in truths]
+    w[0][truths[0].les_pat_idx] = 0.0   # replicate that drew no lesion patient in fold 0
+    s = pooled_sens(arms, truths, w, [0.01, 0.1])
+    assert np.isfinite(s).all()

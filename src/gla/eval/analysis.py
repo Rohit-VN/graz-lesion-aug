@@ -72,7 +72,7 @@ def _sens_sorted(conf, lesion, pat, w_pat, les_w, n_img_w, targets) -> np.ndarra
     """Weighted sensitivity at FP/image targets on confidence-sorted arrays. Thresholds sit only at the last element
     of a confidence tie group; extra hits on a lesion are ignored (neither TP nor FP)."""
     n_les = len(les_w)
-    if len(conf) == 0:
+    if len(conf) == 0 or les_w.sum() <= 0:
         return np.zeros(len(targets))
     fp_rate = np.cumsum((lesion < 0) * w_pat[pat]) / max(n_img_w, 1e-12)
     last_of_tie = np.r_[conf[1:] != conf[:-1], True]
@@ -88,7 +88,7 @@ def _sens_sorted(conf, lesion, pat, w_pat, les_w, n_img_w, targets) -> np.ndarra
     for j, t in enumerate(targets):
         ok = cand[fr <= t + 1e-12]
         k = ok.max() if ok.size else -1
-        out[j] = (les_w * (first <= k)).sum() / tot if tot > 0 else np.nan
+        out[j] = (les_w * (first <= k)).sum() / tot if tot > 0 else 0.0  # fold without (resampled) lesions adds 0/0
     return out
 
 

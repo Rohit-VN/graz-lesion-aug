@@ -1,3 +1,4 @@
 time_utc,event,balance_units,rate_per_hr
 2026-12-09T09:30:42+00:00,start_F0,100.00,0.00
 2026-12-09T12:38:10+00:00,F2_lora_f0_running,92.33,2.73
+2026-12-09T13:09:11+00:00,F2_pilot_running,90.51,2.73
