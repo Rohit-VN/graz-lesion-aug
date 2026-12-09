@@ -100,6 +100,23 @@ def test_lock_refuses_without_lock(tmp_path, monkeypatch):
         lk.load_locked_inputs(None)
 
 
+def test_lock_waits_for_post_done(tmp_path, monkeypatch):
+    import datetime as dt
+    from omegaconf import OmegaConf
+    import gla.eval.lock as lk
+    monkeypatch.setattr(lk, "LOCK", tmp_path / "ANALYSIS_LOCK")
+    q = tmp_path / "q.yaml"; q.write_text("jobs:\n  - {arm: A0, fold: 0, seed: 0}\n")
+    cfg = OmegaConf.create(dict(paths=dict(preds_dir=str(tmp_path / "preds"), logs_dir=str(tmp_path / "logs"))))
+    d = tmp_path / "preds" / "A0_f0_s0"; d.mkdir(parents=True)
+    (d / "DONE").write_text("ok"); pd.DataFrame(dict(a=[1])).to_parquet(d / "test.parquet")
+    t0 = lk._t0()
+    early = t0 + dt.timedelta(hours=10)
+    assert lk.try_lock(cfg, str(q), now=early) is None          # core done but chain not finished
+    (tmp_path / "logs").mkdir(); (tmp_path / "logs" / "POST_DONE").write_text("x")
+    r = lk.try_lock(cfg, str(q), now=early)
+    assert r is not None and r["reason"] == "all core runs DONE" and (tmp_path / "ANALYSIS_LOCK").exists()
+
+
 def test_judge_scores_lopo_and_blob():
     from gla.eval.judge import gaussian_blob, judge_scores
     rng = np.random.default_rng(0)

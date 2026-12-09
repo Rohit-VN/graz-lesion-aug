@@ -15,7 +15,9 @@ if pf.exists():
     except OSError:
         alive = False
 print("ALIVE" if alive else "EXITED")
-print(subprocess.run("tail -n ${N} ${V}/logs/${JOB}.log", shell=True, capture_output=True, text=True).stdout)
-print(subprocess.run("nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader 2>/dev/null; df -h /content | tail -1; free -g | head -2", shell=True, capture_output=True, text=True).stdout)
+raw = subprocess.run("tail -c 200000 ${V}/logs/${JOB}.log", shell=True, capture_output=True, timeout=60).stdout
+txt = raw.decode("utf-8", "replace").replace("\\r", "\\n")  # tqdm bars: CR-separated, may split UTF-8 chars
+print("\\n".join([l for l in txt.split("\\n") if l.strip()][-${N}:]))
+print(subprocess.run("nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader 2>/dev/null; df -h /content | tail -1; free -g | head -2", shell=True, capture_output=True, text=True, timeout=60).stdout)
 PY
-colab exec -s "$S" -f /tmp/gla_poll_${JOB}.py
+colab exec -s "$S" --timeout 120 -f /tmp/gla_poll_${JOB}.py

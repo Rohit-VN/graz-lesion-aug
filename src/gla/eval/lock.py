@@ -48,7 +48,7 @@ def run_status(cfg, queue_file: str) -> tuple[list, list, list]:
 
 
 def try_lock(cfg, queue_file: str = "configs/queue_overnight.yaml", now: dt.datetime | None = None,
-             deadline_h: float = 22.0) -> dict | None:
+             deadline_h: float = 22.0, require_post_done: bool = True) -> dict | None:
     """G5: lock when all core jobs are DONE (preds synced), or at T0 + deadline_h with whatever is DONE."""
     if LOCK.exists():
         return json.loads(LOCK.read_text())
@@ -56,6 +56,10 @@ def try_lock(cfg, queue_file: str = "configs/queue_overnight.yaml", now: dt.date
     done, missing, opt_done = run_status(cfg, queue_file)
     hours = (now - _t0()).total_seconds() / 3600
     if missing and hours < deadline_h:
+        return None
+    # DEVIATIONS #1: also wait for the on-VM post-queue chain (empty pools -> fp_empty re-prediction, judge, optional
+    # A7) unless the deadline is reached; its marker is synced from /content/gla/logs/POST_DONE.
+    if require_post_done and not P(cfg, "logs_dir", "POST_DONE").exists() and hours < deadline_h:
         return None
     runs = {}
     for name in done + opt_done:

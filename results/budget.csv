@@ -5,3 +5,4 @@ time_utc,event,balance_units,rate_per_hr
 2026-12-09T13:44:00+00:00,F3_pool_f1_lora,88.91,2.73
 2026-12-09T13:50:00+00:00,F3_pool_f1_lora,88.69,2.73
 2026-12-09T13:53:00+00:00,F3_pool_f1_lora,88.46,2.73
+2026-12-09T17:50:11+00:00,F4_queue_8of12_post_chain_waiting,77.99,2.73
