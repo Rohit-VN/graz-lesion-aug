@@ -95,6 +95,7 @@ generator:
   mixed_precision: bf16
   max_steps_pilot: 800
   checkpoint_steps:
+  - 300
   - 400
   - 800
   chosen_steps: null

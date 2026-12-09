@@ -139,6 +139,16 @@ def empty(fold: Optional[int] = None, which: str = "both", limit: Optional[int] 
             inp = run_empty(cfg, f, w, limit, inp)
 
 
+@app.command("lora")
+def lora(fold: List[int] = Opt(..., "--fold"), steps: Optional[int] = None, save: Optional[List[int]] = Opt(None, "--save"),
+         tag: str = "", force: bool = False, over: Optional[List[str]] = Opt(None, "--set")):
+    """Few-shot LoRA on training-fold lesion crops; adapters saved at --save steps (default cfg checkpoint_steps)."""
+    from gla.gen.train_lesion_lora import run_lora
+    cfg = _cfg(over)
+    for f in fold:
+        run_lora(cfg, f, steps, save or None, tag, force)
+
+
 @queue_app.command("run")
 def queue_run(queue: str = Opt("configs/queue_overnight.yaml", "--queue"), optional: bool = False):
     from gla.det.queue import run_queue
