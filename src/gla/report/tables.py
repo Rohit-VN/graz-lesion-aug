@@ -58,8 +58,9 @@ def funnel_table(funnels: list[dict]) -> pd.DataFrame:
                                       ("accepted_sites", "sites with ≥1 accepted"), ("need", "needed (4n)"),
                                       ("k_used", "k used (A2 = A3)")]:
         if all(key in f for f in funnels):
-            rows.append({"stage": name, **{f"fold {f['fold']}": f[key] for f in funnels}})
-    return pd.DataFrame(rows)
+            rows.append({"stage": name, **{f"fold {f['fold']}": f[key] if isinstance(f[key], float) and key.endswith("rate")
+                                           else str(int(f[key])) for f in funnels}})
+    return pd.DataFrame(rows, dtype=object)
 
 
 def _read(p: Path) -> pd.DataFrame | None:

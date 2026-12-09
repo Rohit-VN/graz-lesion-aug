@@ -220,6 +220,17 @@ def simstats(n_sims: int = 200, b: int = Opt(200, "--B"), perms: int = 500, seed
     print(summarise(df, b, perms))
 
 
+@app.command("supcrops")
+def supcrops(force: bool = False):
+    """F7 supplement (VM): export all real lesion crops -> artifacts/supp/real (descriptive figure only)."""
+    from gla.data import store
+    from gla.report.supplement import export_real_crops
+    from gla.utils.config import P
+    cfg = _cfg()
+    print(export_real_crops(store.lesions(cfg), P(cfg, "cache_dir", "native8"), P(cfg, "artifacts_dir", "supp", "real"),
+                            force))
+
+
 @app.command("report")
 def report(results: str = Opt("results", "--results"), mirror: str = Opt("mirror", "--mirror")):
     """F7 (laptop): figures (reports/figs) + Markdown tables (reports/results_tables.md) from F6 outputs + funnels."""
@@ -232,7 +243,22 @@ def report(results: str = Opt("results", "--results"), mirror: str = Opt("mirror
     paths = make_all(res, repo_path("reports", "figs"), synth if synth.exists() else None)
     build(res, synth if synth.exists() else None, repo_path("reports", "results_tables.md"),
           judge_json=mir / "results" / "judge.json")
+    from gla.report.supplement import make_supplement
+    paths += make_supplement(synth, mir / "artifacts" / "supp" / "real", repo_path("reports", "figs"))
     print("\n".join(str(Path(p)) for p in paths))
+
+
+@app.command("deliver")
+def deliver(mirror: str = Opt("mirror", "--mirror")):
+    """F7 (laptop): final_report.md (+ .docx) and slides.pptx from the draft, results tables and figures."""
+    from gla.report.assemble import assemble
+    from gla.report.docx_export import md_to_docx
+    from gla.report.slides import build as build_slides
+    from gla.utils.config import repo_path
+    rep = repo_path("reports"); locked = repo_path("results", "ANALYSIS_LOCK").exists()
+    md = assemble(rep, locked)
+    print(md, md_to_docx(md, rep / "final_report.docx"), build_slides(repo_path(), rep / "slides.pptx", repo_path(mirror)),
+          sep="\n")
 
 
 @app.command("info")
