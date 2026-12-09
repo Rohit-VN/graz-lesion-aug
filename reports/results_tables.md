@@ -2,19 +2,19 @@
 
 ## Generation funnel (A3 pools, per fold)
 
-| stage | fold 0 |
-|---|---|
-| candidates | 900 |
-| visible change | 900 |
-| contrast | 597 |
-| inside box | 851 |
-| on bone | 854 |
-| all label gates | 557 |
-| accepted (gates + not memorised) | 548 |
-| memorisation reject rate | 0.030 |
-| sites with ≥1 accepted | 225 |
-| needed (4n) | 128 |
-| k used (A2 = A3) | 128 |
+| stage | fold 0 | fold 1 | fold 2 |
+|---|---|---|---|
+| candidates | 900 | 900 | 900 |
+| visible change | 900 | 899 | 899 |
+| contrast | 597 | 433 | 401 |
+| inside box | 851 | 864 | 818 |
+| on bone | 854 | 861 | 853 |
+| all label gates | 557 | 405 | 361 |
+| accepted (gates + not memorised) | 548 | 396 | 349 |
+| memorisation reject rate | 0.030 | 0.017 | 0.032 |
+| sites with ≥1 accepted | 225 | 181 | 170 |
+| needed (4n) | 128 | 128 | 104 |
+| k used (A2 = A3) | 128 | 128 | 104 |
 
 G3 events: none (all folds ≥ 4n, memorisation ≤ 0.5).
 
