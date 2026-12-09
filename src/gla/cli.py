@@ -171,6 +171,36 @@ def queue_run(queue: str = Opt("configs/queue_overnight.yaml", "--queue"), optio
     run_queue(_cfg(), queue, optional)
 
 
+@app.command("lock")
+def lock(queue: str = Opt("configs/queue_overnight.yaml", "--queue"), deadline_h: float = 22.0):
+    """G5 auto lock (laptop, mirror paths): all core runs DONE or T0 + deadline_h."""
+    from gla.eval.lock import try_lock
+    r = try_lock(_cfg(), queue, deadline_h=deadline_h)
+    print("NOT LOCKED (core runs missing, before deadline)" if r is None else json.dumps(
+        {k: v for k, v in r.items() if k != "runs"}, indent=1))
+
+
+@app.command("analyze")
+def analyze(b: Optional[int] = Opt(None, "--B"), perms: Optional[int] = None, seed: int = 0):
+    """F6 primary + secondary analysis on locked predictions (refuses without results/ANALYSIS_LOCK)."""
+    from gla.eval.lock import run_f6
+    r = run_f6(_cfg(), B=b, n_perm=perms, seed=seed)
+    print(r["main"].to_string()); print(r["contrasts"].to_string())
+
+
+@app.command("simstats")
+def simstats(n_sims: int = 200, b: int = Opt(200, "--B"), perms: int = 500, seed: int = 0):
+    """Stats simulation on synthetic predictions -> reports/stats_simulation.md (+ results/stats_simulation.csv)."""
+    from gla.eval.simulate import run_simulation, summarise
+    from gla.utils.config import repo_path
+    from gla.utils.io import write_text
+    cfg = _cfg()
+    df = run_simulation(cfg.eval, n_sims=n_sims, B=b, n_perm=perms, seed=seed, log=lambda s: print(s, flush=True))
+    df.to_csv(repo_path("results", "stats_simulation.csv"), index=False)
+    write_text(repo_path("reports", "stats_simulation.md"), summarise(df, b, perms))
+    print(summarise(df, b, perms))
+
+
 @app.command("info")
 def info():
     from omegaconf import OmegaConf
