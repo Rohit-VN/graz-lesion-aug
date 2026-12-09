@@ -37,3 +37,12 @@ def test_report_renders_on_simulated(tmp_path):
     assert {p.name for p in out} == {"froc_curves.png", "forest_contrasts.png", "funnel.png"}
     txt = build(res, synth, tmp_path / "t.md", judge_json=judge)
     assert "FROC-4" in txt and "A3 − A0" in txt and "accepted (gates" in txt and "judge valid" in txt
+
+
+def test_md_to_docx(tmp_path):
+    from docx import Document
+    from gla.report.docx_export import md_to_docx
+    md = tmp_path / "r.md"
+    md.write_text("# T\n\n<!-- hidden -->\n## S\n\nSome **bold** and *it*.\n\n- a\n\n| x | y |\n|---|---|\n| 1 | 2 |\n")
+    d = Document(str(md_to_docx(md, tmp_path / "r.docx")))
+    assert len(d.tables) == 1 and "hidden" not in "\n".join(p.text for p in d.paragraphs)

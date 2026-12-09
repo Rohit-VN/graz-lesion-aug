@@ -19,3 +19,4 @@ tqdm
 pyyaml
 matplotlib
 python-pptx
+python-docx
