@@ -154,6 +154,11 @@ def predict_split(cfg, run_dir: Path, fold: int, split: str, out_dir: Path | Non
         d = P(cfg, "artifacts_dir", "synth", f"fold{fold}", "empty_fp")
         fp = pd.read_parquet(P(cfg, "artifacts_dir", "sites", f"fold{fold}", "fp_sites.parquet"))
         items = [(r.site_id, d / f"{r.site_id}.png") for r in fp.itertuples() if (d / f"{r.site_id}.png").exists()]
+    elif split == "synth_diff":  # detector-as-judge (F5): training-fold synthetic images, never a test metric
+        idx = pd.read_parquet(P(cfg, "artifacts_dir", "synth", f"fold{fold}", "diff", "index.parquet"))
+        assert_no_leak(fold, idx.host_patient.values, "predict synth_diff")
+        d = P(cfg, "artifacts_dir", "synth", f"fold{fold}", "diff")
+        items = [(r.site_id, d / f"{r.site_id}.png") for r in idx.itertuples()]
     else:
         raise ValueError(split)
     if limit:

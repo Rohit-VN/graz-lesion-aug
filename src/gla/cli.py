@@ -171,6 +171,25 @@ def queue_run(queue: str = Opt("configs/queue_overnight.yaml", "--queue"), optio
     run_queue(_cfg(), queue, optional)
 
 
+@app.command("judge")
+def judge(fold: List[int] = Opt([0, 1, 2], "--fold"), force: bool = False):
+    """F5: B12 judge validation + C2ST (DINOv2) -> results/judge.json (VM)."""
+    from gla.eval.judge import run_judge
+    run_judge(_cfg(), tuple(fold), force, log=lambda s: print(s, flush=True))
+
+
+@app.command("dajpred")
+def dajpred():
+    """F5 detector-as-judge: A0 fold-f model predicts its fold's accepted diffusion images (VM)."""
+    from gla.det.yolo import predict_split
+    from gla.utils.config import P
+    cfg = _cfg()
+    for f in range(3):
+        rd = P(cfg, "runs_dir", f"A0_f{f}_s0")
+        if (rd / "DONE").exists():
+            predict_split(cfg, rd, f, "synth_diff")
+
+
 @app.command("lock")
 def lock(queue: str = Opt("configs/queue_overnight.yaml", "--queue"), deadline_h: float = 22.0):
     """G5 auto lock (laptop, mirror paths): all core runs DONE or T0 + deadline_h."""

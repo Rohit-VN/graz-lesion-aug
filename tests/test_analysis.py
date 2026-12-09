@@ -98,3 +98,21 @@ def test_lock_refuses_without_lock(tmp_path, monkeypatch):
     monkeypatch.setattr(lk, "LOCK", tmp_path / "ANALYSIS_LOCK")
     with pytest.raises(PermissionError):
         lk.load_locked_inputs(None)
+
+
+def test_judge_scores_lopo_and_blob():
+    from gla.eval.judge import gaussian_blob, judge_scores
+    rng = np.random.default_rng(0)
+    eL = rng.normal(size=(6, 8)) + np.r_[5, np.zeros(7)]; eN = rng.normal(size=(6, 8)) - np.r_[5, np.zeros(7)]
+    E = np.r_[eL, eN]; E /= np.linalg.norm(E, axis=1, keepdims=True)
+    kind = np.array(["L"] * 6 + ["N"] * 6); grp = np.array([f"p{i}" for i in range(12)])
+    s = judge_scores(E, kind, grp, 3)
+    assert (s[:6] > 0).all() and (s[6:] < 0).all()
+    # same-patient exclusion: an L item identical to another L of the same patient gains nothing
+    E2 = np.r_[E, E[:1]]; k2 = np.r_[kind, ["L"]]; g2 = np.r_[grp, ["p0"]]
+    s2 = judge_scores(E2, k2, g2, 1)
+    assert s2[-1] == pytest.approx((E2[-1] @ E2[1:6].T).max() - (E2[-1] @ E2[6:12].T).max())  # p0 bank items excluded
+    assert np.isfinite(s2).all()
+    c = np.full((40, 40), 128, np.uint8)
+    b = gaussian_blob(c, rng)
+    assert b.shape == c.shape and b.min() < 128 and b[0, 0] == 128

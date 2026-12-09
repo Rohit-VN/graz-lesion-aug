@@ -127,9 +127,37 @@ def run_f6(cfg, out_dir: Path | None = None, B: int | None = None, n_perm: int |
         if len(sites) == 3:
             fps.append(dict(arm=a, **fingerprint(e, c, sites, thr, seed=seed)))
     pd.DataFrame(fps).to_csv(out_dir / "fingerprint.csv", index=False)
+    if "A0" in res["arms"]:
+        detector_as_judge(cfg, res["arms"]["A0"], truths).to_csv(out_dir / "detector_as_judge.csv", index=False)
     write_json(out_dir / "f6_manifest.json", dict(git_sha=git_sha(), lock_time=lock["time_utc"], seed=seed,
                                                     B=B or cfg.eval.bootstrap_B, n_perm=n_perm or cfg.eval.permutations,
                                                     arms=list(arm_preds), missing=lock["missing"],
                                                     finished=dt.datetime.now(dt.timezone.utc).isoformat()))
     write_text(out_dir / "f6_results.json", to_json(res))
     return res
+
+
+def detector_as_judge(cfg, a0_arms: list[FoldArm], truths: list[FoldTruth]) -> pd.DataFrame:
+    """Post-lock diagnostic (never used for filtering): A0 fold-f max confidence inside each accepted synthetic box
+    (preds on synth_diff) vs A0 max confidence on each real test-fold lesion (0 if never hit)."""
+    from sklearn.metrics import roc_auc_score
+    from gla.eval.froc import match
+    rows = []
+    for f, (fa, tr) in enumerate(zip(a0_arms, truths)):
+        pf = P(cfg, "preds_dir", f"A0_f{f}_s0", "synth_diff.parquet")
+        ip = P(cfg, "artifacts_dir", "synth", f"fold{f}", "diff", "index.parquet")
+        if not (pf.exists() and ip.exists()):
+            continue
+        idx = pd.read_parquet(ip).reset_index(drop=True)
+        pr = pd.read_parquet(pf).rename(columns={"key": "filestem"})
+        gt = idx.rename(columns={"site_id": "filestem"})[["filestem", "x0", "y0", "x1", "y1"]]
+        li = match(pr, gt, cfg.eval.hit_iou, cfg.eval.centre_hit)
+        syn = np.zeros(len(idx)); np.maximum.at(syn, li[li >= 0], pr.conf.to_numpy()[li >= 0])
+        real = np.zeros(len(tr.lesions)); m = fa.lesion >= 0
+        np.maximum.at(real, fa.lesion[m], fa.conf[m])
+        y = np.r_[np.ones(len(real)), np.zeros(len(syn))]
+        rows.append(dict(fold=f, n_real=len(real), n_synth=len(syn), median_conf_real=float(np.median(real)),
+                         median_conf_synth=float(np.median(syn)), mean_conf_real=float(real.mean()),
+                         mean_conf_synth=float(syn.mean()),
+                         auc_real_vs_synth=float(roc_auc_score(y, np.r_[real, syn])) if len(real) and len(syn) else np.nan))
+    return pd.DataFrame(rows)
