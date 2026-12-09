@@ -1,0 +1,12 @@
+# Mode A: code runs on a Colab VM launched by the Colab CLI; Drive mounted by the human via `colab drivemount`
+drive_root: /content/drive/MyDrive/graz-lesion-aug
+raw_dir: /content/raw                 # ephemeral; re-downloaded when needed
+local_cache: /content/cache           # untarred shards (fast local SSD)
+work_dir: /content/work               # arm folders with symlinks
+hf_home: /content/drive/MyDrive/graz-lesion-aug/hf_cache
+cache_dir: ${drive_root}/cache
+artifacts_dir: ${drive_root}/artifacts
+runs_dir: ${drive_root}/runs
+preds_dir: ${drive_root}/preds
+logs_dir: ${drive_root}/logs
+results_dir: ${drive_root}/results

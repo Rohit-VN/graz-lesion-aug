@@ -1,0 +1,12 @@
+# Mode B: Claude Code inside the Colab browser terminal; repo lives on Drive
+drive_root: /content/drive/MyDrive/graz-lesion-aug
+raw_dir: /content/raw
+local_cache: /content/cache
+work_dir: /content/work
+hf_home: /content/drive/MyDrive/graz-lesion-aug/hf_cache
+cache_dir: ${drive_root}/cache
+artifacts_dir: ${drive_root}/artifacts
+runs_dir: ${drive_root}/runs
+preds_dir: ${drive_root}/preds
+logs_dir: ${drive_root}/logs
+results_dir: ${drive_root}/results

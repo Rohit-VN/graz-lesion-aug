@@ -1,0 +1,12 @@
+# Kaggle lane: inputs are read-only datasets; outputs go to /kaggle/working (downloaded with `kaggle kernels output`)
+drive_root: /kaggle/working
+raw_dir: null
+local_cache: /kaggle/working/cache    # untar shards from /kaggle/input/<cache-dataset>
+work_dir: /kaggle/working/work
+hf_home: /kaggle/working/hf_cache
+cache_dir: /kaggle/input/graz-cache
+artifacts_dir: /kaggle/input/graz-artifacts
+runs_dir: /kaggle/working/runs
+preds_dir: /kaggle/working/preds
+logs_dir: /kaggle/working/logs
+results_dir: /kaggle/working/results

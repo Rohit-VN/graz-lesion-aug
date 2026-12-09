@@ -1,0 +1,116 @@
+project: graz-lesion-aug
+global_seed: 20261209
+paths: ${oc.env:GLA_PATHS,configs/paths_modeA.yaml}   # loaded and merged by gla.utils.io
+
+data:
+  figshare_article: 14825193
+  files:                       # [VERIFY] via https://api.figshare.com/v2/articles/14825193
+    dataset_csv: {url: https://ndownloader.figshare.com/files/35026432, bytes: 1850724}
+    folder_structure: {url: https://ndownloader.figshare.com/files/34268819, bytes: 26304897}
+    images_part1: {url: https://ndownloader.figshare.com/files/34268828, bytes: 4046496654}
+    images_part2: {url: https://ndownloader.figshare.com/files/34268849, bytes: 4122307169}
+    images_part3: {url: https://ndownloader.figshare.com/files/34268864, bytes: 3851047067}
+    images_part4: {url: https://ndownloader.figshare.com/files/34268891, bytes: 4207646096}
+  target_class: bonelesion
+  window_percentiles: [0.5, 99.5]   # 16-bit -> 8-bit linear window per image
+  cache_long_side: 1024             # S; G0 may change to 1280
+  native8_scope: lesion_and_hosts   # native-res 8-bit copies only for lesion images + host pools
+
+splits:
+  n_folds: 3
+  seed_search: 1000
+  negatives_per_fold: 2000
+  host_pool_per_fold: 1500
+  val_dummy_size: 50
+
+masks:
+  clahe_clip: 2.0
+  clahe_tile: 8
+  multiotsu_classes: 3
+  close_radius_frac: 0.005          # of long side
+  bone_overlap_quantile: 0.10       # tau_bone = max(0.5, P10 of real-lesion overlaps)
+
+placement:
+  reg_long_side: 512
+  orb_features: 3000
+  lowe_ratio: 0.75
+  ransac_reproj: 5.0
+  min_inliers: 25
+  scale_range: [0.75, 1.33]
+  max_rot_deg: 20
+  jitter_frac: 0.03
+  max_jitter_tries: 5
+  shape_aug: {scale: [0.85, 1.15], rot_deg: 15, elastic_alpha_frac: 0.15, elastic_sigma_frac: 0.25, flip_p: 0.5}
+  area_bounds_quantiles: [0.05, 0.95]
+  sites_per_fold: 600
+
+generator:
+  model_id: stable-diffusion-v1-5/stable-diffusion-inpainting
+  token: sks
+  prompt: "a radiograph of sks bone lesion"
+  resolution: 512
+  crop_factor: 3.0
+  crop_min_native: 128
+  crop_max_native: 1024
+  lora: {rank: 8, alpha: 16, dropout: 0.1,
+         unet_targets: [to_q, to_k, to_v, to_out.0],
+         te_targets: [q_proj, k_proj, v_proj]}
+  lr_unet: 2.0e-4
+  lr_te: 4.0e-5
+  warmup_steps: 100
+  batch_size: 8                   # L4 with gradient checkpointing; T4 -> 4 with grad_accum 2
+  mixed_precision: bf16           # L4/A100; fp16 on T4
+  max_steps_pilot: 1600
+  checkpoint_steps: [400, 800, 1200, 1600]
+  chosen_steps: null              # set at gate G2 from the fold-0 pilot; then fixed for all folds
+  mask_mix: {lesion_polygon: 0.6, random_rects: 0.3, full: 0.1}
+  lesion_loss_weight: 2.0         # w = 1 + lambda * M_lesion
+  augment: {hflip: true, rot_deg: 10, scale: [0.9, 1.1], translate_frac: 0.1, gamma: [0.9, 1.1]}
+  inference:
+    scheduler: dpmsolver++
+    steps: 30
+    guidance_pilot: [3.0, 5.0, 7.5]
+    strength_pilot: [0.85, 1.0]
+    prompt_sigma_pilot: [0.0, 0.5]
+    pilot: {stage1_sites: 30, stage2_extra_sites: 10, stage2_top_k: 2, candidates: 4}
+    guidance: null                # set at G2
+    strength: null                # set at G2
+    prompt_sigma: null            # set at G2
+    candidates_per_site: 4
+    mask_dilate_px_native: 3
+    feather_sigma_px_native: 2.0
+
+gates:
+  change_delta: 5                 # 8-bit levels
+  change_ratio_min: 0.15
+  contrast_quantiles: [0.05, 0.95]
+  box_iou_min: 0.5
+  memo_encoder_primary: sscd_disc_mixup
+  memo_encoder_secondary: dinov2_base
+  memo_aug_copies: 20
+  memo_tauA_quantile: 0.05        # of sim(real, aug(real)) -> catches near-copies
+  memo_tauB_quantile: 0.99        # of cross-patient real-real NN similarity
+  memo_max_reject_rate: 0.5       # above this -> reduce LoRA steps (G3), do NOT relax thresholds
+
+detector:
+  model: yolo11s.pt
+  epochs: 60                      # G1 may lower to 50 (decided from timing only)
+  batch: 16                       # L4; T4 -> 8
+  workers: 8
+  cache: ram
+  val: false
+  amp: true
+  hyp: {hsv_h: 0.0, hsv_s: 0.0, hsv_v: 0.3, degrees: 0.0, translate: 0.1, scale: 0.5,
+        fliplr: 0.5, mosaic: 1.0, close_mosaic: 10, mixup: 0.0, copy_paste: 0.0}
+  save_period: 10
+  predict: {conf: 0.001, iou: 0.6, max_det: 30, half: true}
+
+eval:
+  hit_iou: 0.3
+  centre_hit: true
+  fp_targets_primary: [0.01, 0.02, 0.05, 0.1]
+  fp_targets_curve: [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0]
+  bootstrap_B: 10000
+  jackknife_groups: 50
+  permutations: 20000
+  primary_contrasts: [[A3, A1], [A3, A2], [A3, A0]]
