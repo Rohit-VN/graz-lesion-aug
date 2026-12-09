@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Sync VM outputs (paths relative to /content/gla) into mirror/ on the laptop. Incremental by mtime per session.
+# GLA_SYNC_EXCL: extra tar --exclude flags, e.g. "--exclude='*.pt' --exclude='runs/*/data'" (runs/ holds ~5 GB of arm images + weights).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 S=${1:?session}; shift
@@ -14,7 +15,7 @@ cat > /tmp/gla_pack.py <<PY
 import subprocess, os
 os.chdir("/content/gla")
 paths = [p for p in "${PATHS}".split() if os.path.exists(p)]
-excl = "--exclude='*.tgz' --exclude='cache/img1024' --exclude='cache/native8' --exclude='raw' --exclude='*/labels.cache' --exclude='work'"
+excl = "--exclude='*.tgz' --exclude='cache/img1024' --exclude='cache/native8' --exclude='raw' --exclude='*/labels.cache' --exclude='work' ${GLA_SYNC_EXCL:-}"
 if paths:
     r = subprocess.run(f"tar czf /content/gla/sync_${TS}.tgz {excl} --newer-mtime='${LAST}' {' '.join(paths)}", shell=True, capture_output=True, text=True)
     print(r.stderr[-500:])
