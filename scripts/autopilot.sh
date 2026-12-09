@@ -5,6 +5,8 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 export PATH="$HOME/.local/bin:$PATH"
 export GLA_PATHS=configs/paths_auto.yaml
+export ANTHROPIC_MODEL=claude-opus-5-5
+export CLAUDE_CODE_EFFORT_LEVEL=high
 mkdir -p results logs mirror docs
 [ -f results/T0.txt ] || date -Iseconds > results/T0.txt
 T0=$(date -d "$(cat results/T0.txt)" +%s)
@@ -22,7 +24,7 @@ i=0
 while [ ! -f results/ALL_DONE ] && [ "$(date +%s)" -lt "$END" ]; do
   i=$((i+1))
   echo "=== iteration $i  $(date -Iseconds)  (hours left: $(( (END - $(date +%s)) / 3600 ))) ===" | tee -a logs/autopilot.log
-  timeout 80m claude -p "$(cat "$PROMPT_FILE")" --dangerously-skip-permissions >> logs/autopilot.log 2>&1
+  timeout 80m claude -p "$(cat "$PROMPT_FILE")" --model claude-opus-5-5 --effort high --dangerously-skip-permissions >> logs/autopilot.log 2>&1
   rc=$?
   echo "--- exit code $rc  $(date -Iseconds)" | tee -a logs/autopilot.log
   # back off on usage/rate limits
@@ -36,7 +38,7 @@ done
 
 # final pass if the deadline hit before ALL_DONE
 if [ ! -f results/ALL_DONE ]; then
-  timeout 60m claude -p "DEADLINE REACHED. Read CLAUDE.md and docs/STATE.md. Immediately: stop all Colab sessions (colab sessions; colab stop -s <each>), sync whatever finished, finalise reports/final_report.md with what exists (state clearly what is missing), commit, tag final, write results/ALL_DONE." --dangerously-skip-permissions >> logs/autopilot.log 2>&1
+  timeout 60m claude -p "DEADLINE REACHED. Read CLAUDE.md and docs/STATE.md. Immediately: stop all Colab sessions (colab sessions; colab stop -s <each>), sync whatever finished, finalise reports/final_report.md with what exists (state clearly what is missing), commit, tag final, write results/ALL_DONE." --model claude-opus-5-5 --effort high --dangerously-skip-permissions >> logs/autopilot.log 2>&1
 fi
 powercfg.exe /change standby-timeout-ac 30  >/dev/null 2>&1
 powercfg.exe /change hibernate-timeout-ac 60 >/dev/null 2>&1
