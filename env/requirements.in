@@ -1,0 +1,21 @@
+# torch is preinstalled on Colab; do not reinstall
+diffusers
+transformers
+accelerate
+peft
+safetensors
+huggingface_hub
+ultralytics
+opencv-python-headless
+scikit-image
+scikit-learn
+scipy
+pandas
+pyarrow
+omegaconf
+typer
+rich
+tqdm
+pyyaml
+matplotlib
+python-pptx
