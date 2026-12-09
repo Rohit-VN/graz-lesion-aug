@@ -133,14 +133,24 @@ def train(cfg, run_dir: Path, data_yaml: Path, seed: int = 0, epochs: int | None
     (run_dir / "DONE").write_text(time.strftime("%c"))
 
 
+def _preds_complete(out: Path, man_file: Path, n_items: int) -> bool:
+    """Skip only if an earlier prediction covered the same number of inputs (an fp_empty run made before the empty
+    pools existed covered 0 images and must be redone)."""
+    if not (out.exists() and man_file.exists()):
+        return False
+    try:
+        prev_n = json.loads(man_file.read_text()).get("n_items")
+    except (OSError, ValueError):
+        return False
+    return prev_n is None or int(prev_n) == int(n_items)
+
+
 def predict_split(cfg, run_dir: Path, fold: int, split: str, out_dir: Path | None = None, limit: int | None = None) -> Path:
     """Blind prediction. split in {test, fp_empty, fp_clean}. Writes preds parquet (coords at cache scale)."""
     from ultralytics import YOLO
     run_dir = Path(run_dir)
     out_dir = Path(out_dir or P(cfg, "preds_dir", run_dir.name))
     out = out_dir / f"{split}.parquet"
-    if out.exists() and (out_dir / f"manifest_{split}.json").exists():
-        print(f"preds {run_dir.name}/{split} exist, skip"); return out
     L = store.lists(cfg, fold)
     imgs = store.images(cfg).set_index("filestem")
     cache = P(cfg, "cache_dir", f"img{cfg.data.cache_long_side}")
@@ -163,6 +173,8 @@ def predict_split(cfg, run_dir: Path, fold: int, split: str, out_dir: Path | Non
         raise ValueError(split)
     if limit:
         items = items[:limit]
+    if _preds_complete(out, out_dir / f"manifest_{split}.json", len(items)):
+        print(f"preds {run_dir.name}/{split} exist, skip"); return out
     man = Manifest(out_dir, f"predict_{split}", cfg, fold=fold)
     model = YOLO(str(run_dir / "weights" / "last.pt"))
     pc = cfg.detector.predict

@@ -51,3 +51,14 @@ def test_supplement_report_slides(tmp_path):
     assert "SECRET" in txt and "### Primary endpoint" in txt and txt.index("## 10. Discussion") > txt.index("SECRET")
     out = build_slides(repo, rep / "slides.pptx", mir)
     assert len(Presentation(str(out)).slides) == 12
+
+
+def test_preds_complete_redoes_short_fp_empty(tmp_path):
+    import json
+    from gla.det.yolo import _preds_complete
+    out = tmp_path / "fp_empty.parquet"; man = tmp_path / "manifest_fp_empty.json"
+    assert not _preds_complete(out, man, 10)
+    out.write_bytes(b"x"); man.write_text(json.dumps(dict(n_items=0)))
+    assert not _preds_complete(out, man, 120)      # earlier run saw 0 images -> redo
+    man.write_text(json.dumps(dict(n_items=120)))
+    assert _preds_complete(out, man, 120)
