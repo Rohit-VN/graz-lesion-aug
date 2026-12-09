@@ -1,21 +1,23 @@
 # PREREG.md — Pre-registration (FAST-36h). Freeze at git tag `prereg-v1` before the first detector training run.
 
 **Title (working):** Does few-shot diffusion inpainting beat oversampling and copy-paste for a 45-instance rare finding? A leakage-free study on GRAZPEDWRI-DX bone lesions.
-**Author:** Rohit Vinod Nair (BITS Pilani Dubai). **Date frozen:** ____ **Git SHA:** ____ (filled and tagged automatically by the pipeline at gate G0)
+**Author:** Rohit Vinod Nair (BITS Pilani Dubai). **Date frozen:** 2026-12-09T16:33:08+04:00 **Git SHA:** the commit tagged `prereg-v1` (filled and tagged automatically by the pipeline at gate G0)
 
 ## 1. Gap
 All published per-class results for GRAZPEDWRI-DX rare classes come from random image-level (patient-leaky) splits. No study has generated synthetic examples of any rare GRAZ finding or compared generative augmentation with oversampling or copy-paste under patient-grouped evaluation. Closest generative work: Norris et al., IJCARS 2026 (doi 10.1007/s11548-026-03595-2) — casts for fracture detection, generator trained on external data, rare classes excluded.
 
 ## 2. Data
-GRAZPEDWRI-DX (Nagy et al., Sci Data 2022, doi 10.1038/s41597-022-01328-z; figshare 14825193). Target class `bonelesion` (45 polygons / 42 images per the paper). GT for evaluation = dataset YOLO boxes; polygons only for masks. No exclusions except unreadable files. 16→8-bit per-image 0.5–99.5 percentile window; long side 1024 (or 1280 if chosen at G0: ____).
+GRAZPEDWRI-DX (Nagy et al., Sci Data 2022, doi 10.1038/s41597-022-01328-z; figshare 14825193). Target class `bonelesion` (45 polygons / 42 images per the paper). GT for evaluation = dataset YOLO boxes; polygons only for masks. No exclusions except unreadable files. 16→8-bit per-image 0.5–99.5 percentile window; long side 1024 (G0: median lesion short side 37.5 px → **1024**).
 
 ## 3. Splits (filled at freeze)
-Patient-grouped, lesion-stratified 3-fold CV (seed ____ from a 200-seed balance search). Test lesion annotations per fold ____/____/____; lesion-bearing patients ____/____/____; test images ____/____/____. Training lists: all training positives; 1,000 fixed training negatives (identical across arms); 400-image host pool (disjoint from negatives) for synthetic sites.
+Patient-grouped, lesion-stratified 3-fold CV (seed **198** from a 200-seed balance search). Test lesion annotations per fold **13/13/19**; lesion-bearing patients **8/8/8**; test images **6714/6855/6758**. Training lists: all training positives; 1,000 fixed training negatives (identical across arms); 400-image host pool (disjoint from negatives) for synthetic sites.
 
 ## 4. Arms (n = training-fold lesion annotations)
 A0 real only (n) · A1 real ×5 (5n) · A2 real + Poisson copy-paste at 4n sites (5n) · **A3 real + diffusion inpainting at the same 4n sites (5n; primary)** · A7 (optional) A3 + paired empty-inpaint negatives.
-Detector: YOLO11s COCO-pretrained, single class, imgsz ____, 40 epochs (30 if the timing rule triggers: ____), `last.pt`, seed 0, identical hyperparameters.
-Generator: SD 1.5 inpainting + LoRA r=8 per fold, training-fold lesions only; steps/guidance fixed at G2 from training-fold-only pilot signals: ____.
+Detector: YOLO11s COCO-pretrained, single class, imgsz **1024**, 40 epochs (timing rule G1: 15.9 min projected → **40 epochs kept**), `last.pt`, seed 0, identical hyperparameters.
+Generator: SD 1.5 inpainting + LoRA r=8 per fold, training-fold lesions only; steps ∈ {400, 800} × guidance ∈ {4, 7} fixed at G2 from training-fold-only pilot signals by the plan §7 rule (value recorded in reports/gates/G2.md before any detector training on A3). Adapters additionally saved at 300 steps (constant LR after warm-up, so identical to the G2/G3 300-step retry).
+
+Placement: ORB+RANSAC registration acceptance < 1% in every fold → automatic KDE fallback (G0).
 
 ## 5. Hypotheses
 Primary (Holm, family of 3): **H1** FROC-4(A3) > FROC-4(A1); **H2** FROC-4(A3) > FROC-4(A2); **H3** FROC-4(A3) > FROC-4(A0).
