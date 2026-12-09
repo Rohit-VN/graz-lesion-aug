@@ -165,6 +165,17 @@ def pool(fold: List[int] = Opt(..., "--fold"), force: bool = False):
         run_pool(cfg, f, force, log=lambda s: print(s, flush=True))
 
 
+@app.command("g3")
+def g3(mirror: str = Opt("mirror", "--mirror")):
+    """G3 gate report (laptop): reports/gates/G3.md from the mirrored per-fold funnel.json files."""
+    from datetime import datetime, timezone
+    from gla.report.gates import write_g3
+    from gla.utils.config import repo_path
+    r = write_g3(repo_path(mirror) / "artifacts" / "synth", repo_path("reports", "gates", "G3.md"),
+                 time=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
+    print(json.dumps(r))
+
+
 @queue_app.command("run")
 def queue_run(queue: str = Opt("configs/queue_overnight.yaml", "--queue"), optional: bool = False):
     from gla.det.queue import run_queue

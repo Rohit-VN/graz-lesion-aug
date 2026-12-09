@@ -51,7 +51,20 @@ YOLO11s (Ultralytics, COCO-pretrained), single class, imgsz 1024, 40 epochs (gat
 <!-- AUTO: controls: fingerprint (Figure 4), C2ST, judge, detector-as-judge -->
 
 ## 10. Discussion
-<!-- written after lock -->
+<!-- Written after results/ANALYSIS_LOCK. Interpretation templates fixed BEFORE any test metric was seen
+     (2026-12-09, pre-lock); the post-lock author picks the branch that matches the Holm-adjusted contrasts.
+     Primary contrast: A3 (diffusion 4x) vs A2 (copy-paste, same sites, same k).
+     Branch S (A3 > A2, Holm p < 0.05): synthetic lesion appearance adds information beyond context/placement;
+       check fingerprint test (FI CI excluding 0 would suggest part of the gain is an inpainting artefact cue) and
+       C2ST (AUC near 1 = distinguishable but still useful); state effect size with BCa CI, not just p.
+     Branch N (no significant A3 vs A2, CI includes 0): pre-registered publishable null — at ~45 lesions a LoRA
+       inpainting generator does not beat matched copy-paste; report the MDE (~15-20 pp) so the null is read as
+       "no large effect", not "no effect"; note that A2 and A3 share sites, so placement is controlled.
+     Branch W (A3 < A2 significantly): synthetic lesions harm; discuss fingerprint/shortcut learning and the
+       memorisation/label-integrity funnel (accepted share, tau).
+     Secondary: A3 vs A0 and A3 vs A1 (is any augmentation better than real-only / oversampling?), A2 vs A0.
+     Always: per-fold AP50 heterogeneity (descriptive), judge validity (B12), detector-as-judge, budget/time.
+     Phrase plausibility as "automated, no-clinician plausibility evidence"; no clinical claims. -->
 
 ## 11. Limitations
 - Only 45 lesion annotations from 24 patients; per-fold test sets hold 13–19 lesions, so the study can detect only large effects (MDE ≈ 15–20 pp).
@@ -65,6 +78,13 @@ YOLO11s (Ultralytics, COCO-pretrained), single class, imgsz 1024, 40 epochs (gat
 
 ## 12. Future work
 Further arms (A4–A9: lesion-erasure counterfactuals, paired empty-inpaint negatives, mixing ratios), multiple seeds, a reader study with paediatric radiologists, Fréchet radiomics distance, external datasets.
+
+## Conclusions
+<!-- Written after lock: 3-5 bullets starting with "- " (the slides read this section). Pre-lock placeholder:
+- Primary contrast A3 vs A2 (FROC-4, Holm): [pending lock]
+- A3 vs real-only A0 and oversampling A1: [pending lock]
+- Generator controls (memorisation, label integrity, fingerprint, C2ST): [pending lock]
+-->
 
 ## Reproducibility
 All code, configs, manifests (git SHA, config hash, input-list hashes, seed, GPU, times) and gate decisions (`reports/gates/G0–G5.md`, `docs/ASSUMPTIONS.md`, `docs/DEVIATIONS.md`) are in the repository.

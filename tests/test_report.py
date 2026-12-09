@@ -46,3 +46,22 @@ def test_md_to_docx(tmp_path):
     md.write_text("# T\n\n<!-- hidden -->\n## S\n\nSome **bold** and *it*.\n\n- a\n\n| x | y |\n|---|---|\n| 1 | 2 |\n")
     d = Document(str(md_to_docx(md, tmp_path / "r.docx")))
     assert len(d.tables) == 1 and "hidden" not in "\n".join(p.text for p in d.paragraphs)
+
+
+def test_write_g3_pending_and_complete(tmp_path):
+    import json
+    from gla.report.gates import write_g3
+    base = dict(n_real=30, need=120, n_sites=300, n_cands=900, gates_passed=500, memo_reject=20, memo_reject_rate=0.02,
+                tau=0.6, accepted_cands=490, accepted_sites=200, k_used=120, events=[], p_change=900, p_bone=850,
+                p_box=840, p_contrast=600)
+    for f in (0, 1):
+        d = tmp_path / f"fold{f}" / "diff"; d.mkdir(parents=True)
+        (d / "funnel.json").write_text(json.dumps({**base, "fold": f}))
+    r = write_g3(tmp_path, tmp_path / "G3.md")
+    assert r == {"complete": False, "missing": [2], "pass": False}
+    assert "pending" in (tmp_path / "G3.md").read_text()
+    d = tmp_path / "fold2" / "diff"; d.mkdir(parents=True)
+    (d / "funnel.json").write_text(json.dumps({**base, "fold": 2, "k_used": 90, "events": ["extra 150 sites"]}))
+    r = write_g3(tmp_path, tmp_path / "G3.md")
+    txt = (tmp_path / "G3.md").read_text()
+    assert r["complete"] and r["pass"] and "matched" in txt and "extra 150 sites" in txt and "proceed to F4" in txt
