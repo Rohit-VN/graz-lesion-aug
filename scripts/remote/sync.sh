@@ -5,7 +5,9 @@ cd "$(dirname "$0")/../.."
 S=${1:?session}; shift
 [ $# -gt 0 ] || set -- cache/meta cache/splits artifacts runs preds logs results
 TS=$(date +%Y%m%d_%H%M%S); mkdir -p mirror
-LASTF=mirror/.last_sync_$S; LAST=$(cat "$LASTF" 2>/dev/null || echo "1970-01-01T00:00:00+00:00")
+# one mtime baseline per (session, path set) so a partial sync never hides older files from other syncs
+KEY=$(echo "$*" | md5sum | cut -c1-8)
+LASTF=mirror/.last_sync_${S}_${KEY}; LAST=$(cat "$LASTF" 2>/dev/null || echo "1970-01-01T00:00:00+00:00")
 NOW=$(date -u -Iseconds)
 PATHS="$*"
 cat > /tmp/gla_pack.py <<PY

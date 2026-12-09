@@ -220,6 +220,21 @@ def simstats(n_sims: int = 200, b: int = Opt(200, "--B"), perms: int = 500, seed
     print(summarise(df, b, perms))
 
 
+@app.command("report")
+def report(results: str = Opt("results", "--results"), mirror: str = Opt("mirror", "--mirror")):
+    """F7 (laptop): figures (reports/figs) + Markdown tables (reports/results_tables.md) from F6 outputs + funnels."""
+    from pathlib import Path
+    from gla.report.figures import make_all
+    from gla.report.tables import build
+    from gla.utils.config import repo_path
+    res = repo_path(results); mir = repo_path(mirror)
+    synth = mir / "artifacts" / "synth"
+    paths = make_all(res, repo_path("reports", "figs"), synth if synth.exists() else None)
+    build(res, synth if synth.exists() else None, repo_path("reports", "results_tables.md"),
+          judge_json=mir / "results" / "judge.json")
+    print("\n".join(str(Path(p)) for p in paths))
+
+
 @app.command("info")
 def info():
     from omegaconf import OmegaConf
