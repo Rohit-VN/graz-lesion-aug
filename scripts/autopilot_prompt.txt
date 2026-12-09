@@ -1,5 +1,6 @@
 You are one iteration of a fully automated research pipeline (AUTO-36h). No human is available: NEVER ask questions or wait for input; decide with the pre-registered automatic rules and the best-assumption policy, and log assumptions in docs/ASSUMPTIONS.md.
 
+0. FIRST run `bash scripts/other_iteration_alive.sh`. If it prints a PID (another `claude -p` iteration, e.g. an orphan from an earlier autopilot start, is still working in this repo), do NOT edit files or touch the VMs: write 300 to results/NEXT_WAIT_SECONDS and exit immediately.
 1. Read CLAUDE.md, then docs/STATE.md, then the current phase in GRAZ_BONE_LESION_FEWSHOT_AUG_PLAN.md (and docs/IMPLEMENTATION_NOTES.md when implementing). If docs/STATE.md says the project has not started, start F0.
 2. Check the clock: T0 is in results/T0.txt; compare with the plan's §3 timeline and §7 deadline rules.
 3. If remote jobs are running: poll them (scripts/remote/poll.sh), sync finished outputs (scripts/remote/sync.sh), handle pruned VMs (scripts/remote/restore.sh). Never leave a finished VM running.
