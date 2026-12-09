@@ -113,9 +113,11 @@ def build(results_dir: Path, synth_dir: Path | None, out_md: Path, judge_json: P
                       md_table(m[["arm"] + fcols].assign(arm=[ARM_LABEL.get(a, a) for a in m.arm])), ""]
     fp = _read(results_dir / "fingerprint.csv")
     if fp is not None:
-        cols = [x for x in ["arm", "n_sites", "rate_empty", "rate_clean", "fi", "fi_lo", "fi_hi",
+        cols = [x for x in ["arm", "subset", "n_sites", "rate_empty", "rate_clean", "fi", "fi_lo", "fi_hi",
                             "discordant_empty_only", "discordant_clean_only", "p_mcnemar"] if x in fp.columns]
         parts += ["## Fingerprint test (empty inpaint vs clean region, 0.05 FP/img operating point)\n",
+                  "Primary subset = `all` fingerprint sites; `keep_prespecified` = the pre-lock keep flag, which "
+                  "selected lesion-like fills because of a sign error (docs/DEVIATIONS.md #2) — transparency only.\n",
                   md_table(fp[cols]), ""]
     if judge_json is not None and Path(judge_json).exists():
         parts += ["## B12 embedding judge and C2ST (automated, no-clinician plausibility evidence)\n",

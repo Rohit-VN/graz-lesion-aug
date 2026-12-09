@@ -115,21 +115,25 @@ def run_f6(cfg, out_dir: Path | None = None, B: int | None = None, n_perm: int |
     res["main"].to_csv(out_dir / "main_table.csv", index=False)
     res["contrasts"].to_csv(out_dir / "contrasts.csv", index=False)
     res["curves"].to_csv(out_dir / "froc_curves.csv", index=False)
-    # fingerprint at each fold's 0.05 FP/image operating point
+    # fingerprint at each fold's 0.05 FP/image operating point.
+    # subset "all" (primary; 7-day plan P11.8) = every fingerprint site; "keep_prespecified" = the keep flag written
+    # by gla empty (contrast <= real median). Real-lesion contrast is negative in this dataset, so that flag selects
+    # the MOST lesion-like empty fills (sign error, DEVIATIONS #2) -> reported for transparency only.
     fps = []
     for a, files in fp.items():
-        sites = []; e = []; c = []; thr = []
-        for f, (fe, fc) in enumerate(files):
-            idx_p = P(cfg, "artifacts_dir", "synth", f"fold{f}", "empty_fp", "index.parquet")
-            if not (fe.exists() and fc.exists() and idx_p.exists()):
-                break
-            st = pd.read_parquet(idx_p)
-            if "keep" in st.columns:
-                st = st[st.keep]
-            sites.append(st.reset_index(drop=True)); e.append(pd.read_parquet(fe)); c.append(pd.read_parquet(fc))
-            thr.append(fold_threshold(res["arms"][a][f], truths[f], 0.05))
-        if len(sites) == 3:
-            fps.append(dict(arm=a, **fingerprint(e, c, sites, thr, seed=seed)))
+        for subset in ("all", "keep_prespecified"):
+            sites = []; e = []; c = []; thr = []
+            for f, (fe, fc) in enumerate(files):
+                idx_p = P(cfg, "artifacts_dir", "synth", f"fold{f}", "empty_fp", "index.parquet")
+                if not (fe.exists() and fc.exists() and idx_p.exists()):
+                    break
+                st = pd.read_parquet(idx_p)
+                if subset == "keep_prespecified" and "keep" in st.columns:
+                    st = st[st.keep]
+                sites.append(st.reset_index(drop=True)); e.append(pd.read_parquet(fe)); c.append(pd.read_parquet(fc))
+                thr.append(fold_threshold(res["arms"][a][f], truths[f], 0.05))
+            if len(sites) == 3:
+                fps.append(dict(arm=a, subset=subset, **fingerprint(e, c, sites, thr, seed=seed)))
     pd.DataFrame(fps).to_csv(out_dir / "fingerprint.csv", index=False)
     if "A0" in res["arms"]:
         detector_as_judge(cfg, res["arms"]["A0"], truths).to_csv(out_dir / "detector_as_judge.csv", index=False)

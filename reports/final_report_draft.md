@@ -5,7 +5,7 @@
 > Research data only. No clinical claims. Plausibility evidence is automated, no-clinician plausibility evidence. Stable Diffusion 1.5 is used under OpenRAIL-M (no medical-advice use).
 
 ## Abstract
-<!-- AUTO: filled after lock (aim, data, arms, primary FROC-4 with BCa CIs, Holm decisions, controls, conclusion) -->
+**Aim.** Test whether a few-shot diffusion inpainting generator improves detection of a rare finding (bone lesions in paediatric wrist radiographs) more than reusing the same real lesions by oversampling or Poisson copy-paste. **Data.** GRAZPEDWRI-DX, 45 bone-lesion annotations from 24 patients among 20,327 images; patient-grouped 3-fold cross-validation with pooled out-of-fold evaluation (13 / 13 / 19 test lesions, about 6,800 test images per fold). **Methods.** Per fold, a rank-8 LoRA on Stable Diffusion 1.5 inpainting was trained on about 30 training-fold lesion crops; synthetic lesions passed label-integrity gates and an SSCD memorisation filter. YOLO11s detectors were trained on real data only (A0), real ×5 oversampling (A1), real + copy-paste at 4n sites (A2), and real + diffusion inpainting at the same 4n sites (A3, primary). A secondary arm, A7, adds paired empty-inpaint negatives to A3. The primary endpoint, FROC-4, is mean lesion sensitivity at 0.01–0.1 false positives per image. We used patient-cluster BCa bootstrap CIs, paired permutation tests and Holm correction (pre-registered, analysis locked before evaluation). **Results.** FROC-4 was 0.139 [95% CI 0.072, 0.272] for A0, 0.467 [0.337, 0.634] for A1, 0.378 [0.154, 0.576] for A2 and 0.361 [0.205, 0.526] for A3. No pre-registered contrast was significant after Holm correction. A3 − A2 = −0.017 [−0.150, +0.111], p_Holm = 0.82. A3 − A1 = −0.106 [−0.238, +0.049], p_Holm = 0.22. A3 − A0 = +0.222 [+0.083, +0.383], unadjusted p = 0.038, p_Holm = 0.11. The detector trained with diffusion lesions fired slightly more often on empty inpaints than on the same clean regions (fingerprint index +0.013, 4 vs 0 discordant sites of 297, McNemar p = 0.125). C2ST AUC versus real crops was 0.69 for diffusion and 0.72 for copy-paste. The embedding judge did not reach its pre-registered validity threshold. **Conclusion.** With 45 lesions, few-shot diffusion inpainting did not detectably outperform matched copy-paste or simple oversampling. This is the pre-registered null; the minimum detectable effect is about 15–20 pp. Every augmentation arm had a numerically higher FROC-4 than real-only training, and the largest gain came from oversampling.
 
 ## 1. Background and gap
 Every published per-class result for the rare GRAZPEDWRI-DX classes comes from random image-level splits that can place images of the same patient in both training and test sets. No study has generated synthetic examples of any rare GRAZ finding, or compared generative augmentation with simple oversampling or copy-paste under patient-grouped evaluation. The closest generative work (Norris et al., IJCARS 2026) synthesises casts for fracture detection, trains its generator on external data, and excludes the rare classes. We ask whether a few-shot generator, trained per fold on about 30 real bone-lesion crops, produces synthetic lesions that help a detector more than reusing the same real lesions (oversampling) or pasting them at the same sites (copy-paste).
@@ -23,6 +23,7 @@ Patient-grouped, lesion-stratified 3-fold cross-validation (seed 198, best balan
 | A1 each real positive image ×5 | 5n |
 | A2 real + Poisson copy-paste (OpenCV seamlessClone) of real training lesions at 4n host sites | 5n |
 | **A3 real + diffusion inpainting at the same 4n sites (primary)** | 5n |
+| A7 (optional, secondary) A3 + empty inpaints at the same 4n sites as unlabelled hard negatives | 5n (+ 4n negatives) |
 
 A2 and A3 use identical sites and identical site counts k per fold, so the only difference is what is placed at each site. Site placement: ORB+RANSAC registration to the source anatomy was accepted for < 1% of sites, so all sites use the automatic kernel-density fallback over training-fold lesion positions (G0).
 
@@ -39,7 +40,7 @@ YOLO11s (Ultralytics, COCO-pretrained), single class, imgsz 1024, 40 epochs (gat
 ## 8. Controls
 - **Memorisation:** SSCD similarity of each synthetic lesion crop to every training-fold real crop; threshold never relaxed.
 - **Label integrity:** gate pass funnel per fold (Figure 3).
-- **Fingerprint test:** empty inpaints (no lesion prompt) at training-fold source sites on test-fold host images versus the same clean images; firing rate difference (fingerprint index) and exact McNemar at each fold's 0.05 FP/image operating point. A detector that learned generator artefacts rather than lesions would fire more on empty inpaints.
+- **Fingerprint test:** empty inpaints (base model, empty prompt) at 100 sites per fold on test-fold host images (placements from training-fold lesions; 297 usable sites in total) versus the same clean images; firing rate difference (fingerprint index) and exact McNemar at each fold's 0.05 FP/image operating point. A detector that learned generator artefacts rather than lesions would fire more on empty inpaints. The pre-registered implementation applied a contrast filter to these sites. Because of a sign error, that filter kept only lesion-like fills (1/297 sites), so the analysis uses all sites; the deviation was logged after the lock (`docs/DEVIATIONS.md` #2) and both results are reported.
 - **C2ST:** DINOv2 embeddings, grouped 5-fold logistic regression, synthetic (A3) and copy-paste (A2) crops versus real.
 - **B12 embedding judge:** score s = mean top-3 cosine to real lesions − mean top-3 cosine to host crops (leave-one-patient-out for real); validated by AUC(real vs normal) and AUC(real vs artefacts: hard paste, Gaussian blobs, empty inpaints, inverted lesions). Only if valid is the share of A3 lesions above the real-lesion threshold reported as plausibility evidence.
 - **Detector-as-judge** (post-lock diagnostic): A0 confidence on synthetic boxes versus real test lesions.
@@ -51,20 +52,13 @@ YOLO11s (Ultralytics, COCO-pretrained), single class, imgsz 1024, 40 epochs (gat
 <!-- AUTO: controls: fingerprint (Figure 4), C2ST, judge, detector-as-judge -->
 
 ## 10. Discussion
-<!-- Written after results/ANALYSIS_LOCK. Interpretation templates fixed BEFORE any test metric was seen
-     (2026-12-09, pre-lock); the post-lock author picks the branch that matches the Holm-adjusted contrasts.
-     Primary contrast: A3 (diffusion 4x) vs A2 (copy-paste, same sites, same k).
-     Branch S (A3 > A2, Holm p < 0.05): synthetic lesion appearance adds information beyond context/placement;
-       check fingerprint test (FI CI excluding 0 would suggest part of the gain is an inpainting artefact cue) and
-       C2ST (AUC near 1 = distinguishable but still useful); state effect size with BCa CI, not just p.
-     Branch N (no significant A3 vs A2, CI includes 0): pre-registered publishable null — at ~45 lesions a LoRA
-       inpainting generator does not beat matched copy-paste; report the MDE (~15-20 pp) so the null is read as
-       "no large effect", not "no effect"; note that A2 and A3 share sites, so placement is controlled.
-     Branch W (A3 < A2 significantly): synthetic lesions harm; discuss fingerprint/shortcut learning and the
-       memorisation/label-integrity funnel (accepted share, tau).
-     Secondary: A3 vs A0 and A3 vs A1 (is any augmentation better than real-only / oversampling?), A2 vs A0.
-     Always: per-fold AP50 heterogeneity (descriptive), judge validity (B12), detector-as-judge, budget/time.
-     Phrase plausibility as "automated, no-clinician plausibility evidence"; no clinical claims. -->
+**Primary question (branch N of the pre-registered templates).** Diffusion inpainting did not detectably beat copy-paste at the same sites (A3 − A2 = −1.7 pp, 95% CI −15.0 to +11.1 pp). The point estimate lies within the stated prediction |A3 − A2| < 5 pp, but the interval is wide. At 45 lesions the minimum detectable difference is about 15–20 pp, so the result means "no large effect", not "no effect". A2 and A3 share sites and site counts in every fold. Placement and dose are therefore controlled, and the comparison isolates what is drawn at each site. In this setting, the extra appearance variation from a LoRA generator added no measurable detection value over pasting the real lesions themselves.
+
+**Augmentation versus real-only and oversampling.** The real-only detector was weak (FROC-4 0.139; per-fold AP50 ≤ 0.012), because 26–32 positive training lesions are very few against 1,000 negatives. Every arm that showed the detector more lesion presentations reached FROC-4 0.34–0.47. The A3 − A0 gain (+22 pp) has a bootstrap CI that excludes zero, but it does not survive Holm correction (p_Holm = 0.11), so it is not a confirmed effect. Plain ×5 oversampling had the highest FROC-4 (0.467), and A3 was 10.6 pp below it (not significant). The most economical reading is that the gain comes mainly from re-weighting the rare class: a larger share of positives per epoch, not new lesion appearance. The secondary endpoints are not fully consistent with this ranking. Copy-paste had the highest pooled AP50 (0.117) and image-level AUROC (0.865), while oversampling led at the strict low-FP operating points that define FROC-4. All arms were weak in fold 2 (AP50 ≤ 0.030), so between-fold heterogeneity is large relative to between-arm differences.
+
+**Controls.** Memorisation rejection was low (1.7–3.2% of candidates), and enough sites passed in every fold (no G3 events). The fingerprint test showed small firing excesses on empty inpaints for every augmented arm: A1 +0.3%, A2 +0.7%, A3 +1.3% and A7 +2.0%, with no clean-region firing at the 0.05 FP/image threshold. The A3 interval excludes zero (cluster-bootstrap CI 0.003–0.027), but the exact McNemar test does not reject (4 vs 0 discordant sites, p = 0.125). A7 was meant to remove such a cue with paired empty-inpaint negatives. Instead it showed the largest index (6 vs 0, unadjusted p = 0.031) and no FROC-4 gain over A3 (0.344). One possible reason: A7's negatives were not contrast-filtered, so some lesion-like empty fills were labelled as background. In absolute terms all firing rates are ≤ 2%, so any artefact shortcut is small. C2ST separated real from synthetic crops only moderately: AUC 0.69 for diffusion and 0.72 for copy-paste, which is far from the 0.95 exclusion threshold. By this measure the diffusion lesions were no easier to tell from real ones than pasted real lesions. The B12 embedding judge failed its pre-registered validity rule (mean AUC 0.66 for real vs normal and 0.63 for real vs artefacts). Its plausibility shares are therefore descriptive only and are not used as evidence. The detector-as-judge diagnostic was uninformative, because the real-only detector gave near-zero confidence to both real test lesions and synthetic lesions. All plausibility statements are automated, no-clinician plausibility evidence.
+
+**Budget and time.** The whole pipeline ran unattended. The analysis locked at T0 + 10.8 h, with all 12 core runs and the optional A7 complete. Total Colab spend was about 29 compute units on one L4 VM at a time.
 
 ## 11. Limitations
 - Only 45 lesion annotations from 24 patients; per-fold test sets hold 13–19 lesions, so the study can detect only large effects (MDE ≈ 15–20 pp).
@@ -74,17 +68,18 @@ YOLO11s (Ultralytics, COCO-pretrained), single class, imgsz 1024, 40 epochs (gat
 - Fast-track training length (40 epochs, one seed); results may change with longer training or more seeds.
 - Single dataset, single centre; no external validation.
 - Placement used a kernel-density fallback because registration rarely succeeded.
+- The pre-registered fingerprint contrast filter was implemented with the wrong sign. The fingerprint test therefore uses all empty-inpaint sites (post-lock deviation; the n = 1 pre-specified-subset result is also reported). A7's empty negatives were not contrast-filtered.
+- The embedding judge did not validate, so no automated plausibility share is claimed.
 - SD 1.5 under OpenRAIL-M: research-only synthetic data.
 
 ## 12. Future work
 Further arms (A4–A9: lesion-erasure counterfactuals, paired empty-inpaint negatives, mixing ratios), multiple seeds, a reader study with paediatric radiologists, Fréchet radiomics distance, external datasets.
 
 ## Conclusions
-<!-- Written after lock: 3-5 bullets starting with "- " (the slides read this section). Pre-lock placeholder:
-- Primary contrast A3 vs A2 (FROC-4, Holm): [pending lock]
-- A3 vs real-only A0 and oversampling A1: [pending lock]
-- Generator controls (memorisation, label integrity, fingerprint, C2ST): [pending lock]
--->
+- With 45 bone lesions and patient-grouped pooled out-of-fold evaluation, few-shot LoRA diffusion inpainting did not detectably outperform copy-paste at the same sites (ΔFROC-4 −1.7 pp, 95% CI −15.0 to +11.1; p_Holm = 0.82). This is the pre-registered publishable null (minimum detectable effect about 15–20 pp).
+- All augmentation arms had a numerically higher FROC-4 than real-only training (0.139). Plain ×5 oversampling was best (0.467). A3 vs A0 (+22 pp) did not survive Holm correction (p_Holm = 0.11).
+- Generator controls: memorisation rejection was ≤ 3.2%; C2ST AUC was 0.69 for diffusion and 0.72 for copy-paste; the fingerprint index for A3 was small (+1.3%, McNemar p = 0.125). The embedding judge did not validate, so plausibility evidence is limited.
+- For rare findings at this scale, cheap baselines (oversampling, copy-paste) should be the reference before claiming a benefit from generative augmentation.
 
 ## Reproducibility
 All code, configs, manifests (git SHA, config hash, input-list hashes, seed, GPU, times) and gate decisions (`reports/gates/G0–G5.md`, `docs/ASSUMPTIONS.md`, `docs/DEVIATIONS.md`) are in the repository.

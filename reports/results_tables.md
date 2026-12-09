@@ -18,3 +18,65 @@
 
 G3 events: none (all folds ≥ 4n, memorisation ≤ 0.5).
 
+## Primary endpoint: pooled out-of-fold FROC-4
+
+| arm | FROC-4 | 95% CI (BCa) | sens@0.01 FP/img | sens@0.02 FP/img | sens@0.05 FP/img | sens@0.1 FP/img | ap50_pooled | img_auroc_pooled |
+|---|---|---|---|---|---|---|---|---|
+| A0 real-only | 0.139 | [0.072, 0.272] | 0.067 | 0.111 | 0.156 | 0.222 | 0.002 | 0.691 |
+| A1 oversample ×5 | 0.467 | [0.337, 0.634] | 0.378 | 0.467 | 0.489 | 0.533 | 0.085 | 0.764 |
+| A2 copy-paste | 0.378 | [0.154, 0.576] | 0.267 | 0.356 | 0.422 | 0.467 | 0.117 | 0.865 |
+| A3 diffusion 4× | 0.361 | [0.205, 0.526] | 0.289 | 0.289 | 0.422 | 0.444 | 0.064 | 0.778 |
+| A7 diffusion 4× + empty-inpaint neg. | 0.344 | [0.169, 0.529] | 0.244 | 0.356 | 0.356 | 0.422 | 0.037 | 0.800 |
+
+## Pre-registered contrasts (paired patient permutation, Holm)
+
+| contrast | Δ FROC-4 | 95% CI (BCa) | p (permutation) | p (Holm) | reject at 0.05 |
+|---|---|---|---|---|---|
+| A3 − A1 | -0.106 | [-0.238, +0.049] | 0.108 | 0.215 | no |
+| A3 − A2 | -0.017 | [-0.150, +0.111] | 0.824 | 0.824 | no |
+| A3 − A0 | 0.222 | [+0.083, +0.383] | 0.038 | 0.114 | no |
+
+## Per-fold AP50 (descriptive)
+
+| arm | ap50_f0 | ap50_f1 | ap50_f2 |
+|---|---|---|---|
+| A0 real-only | 0.012 | 0.004 | 0.002 |
+| A1 oversample ×5 | 0.215 | 0.125 | 0.030 |
+| A2 copy-paste | 0.260 | 0.219 | 0.010 |
+| A3 diffusion 4× | 0.200 | 0.138 | 0.011 |
+| A7 diffusion 4× + empty-inpaint neg. | 0.066 | 0.102 | 0.025 |
+
+## Fingerprint test (empty inpaint vs clean region, 0.05 FP/img operating point)
+
+Primary subset = `all` fingerprint sites; `keep_prespecified` = the pre-lock keep flag, which selected lesion-like fills because of a sign error (docs/DEVIATIONS.md #2) — transparency only.
+
+| arm | subset | n_sites | rate_empty | rate_clean | fi | fi_lo | fi_hi | discordant_empty_only | discordant_clean_only | p_mcnemar |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A0 | all | 297 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0 | 0 | 1.000 |
+| A0 | keep_prespecified | 1 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0 | 0 | 1.000 |
+| A1 | all | 297 | 0.003 | 0.000 | 0.003 | 0.000 | 0.010 | 1 | 0 | 1.000 |
+| A1 | keep_prespecified | 1 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0 | 0 | 1.000 |
+| A2 | all | 297 | 0.007 | 0.000 | 0.007 | 0.000 | 0.017 | 2 | 0 | 0.500 |
+| A2 | keep_prespecified | 1 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0 | 0 | 1.000 |
+| A3 | all | 297 | 0.013 | 0.000 | 0.013 | 0.003 | 0.027 | 4 | 0 | 0.125 |
+| A3 | keep_prespecified | 1 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0 | 0 | 1.000 |
+| A7 | all | 297 | 0.020 | 0.000 | 0.020 | 0.007 | 0.037 | 6 | 0 | 0.031 |
+| A7 | keep_prespecified | 1 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0 | 0 | 1.000 |
+
+## B12 embedding judge and C2ST (automated, no-clinician plausibility evidence)
+
+| fold | auc_L_vs_N | auc_L_vs_A | c2st_D_vs_L | c2st_C_vs_L | c2st_empty_vs_N | share_ge_tau_D | share_ge_tau_C | share_ge_tau_N |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 0.656 [0.570, 0.782] | 0.632 [0.493, 0.763] | 0.666 | 0.673 | 0.690 | 0.751 | 0.777 | 0.670 |
+| 1 | 0.761 [0.648, 0.834] | 0.703 [0.528, 0.822] | 0.862 | 0.790 | 0.839 | 0.635 | 0.673 | 0.407 |
+| 2 | 0.573 [0.465, 0.704] | 0.552 [0.376, 0.708] | 0.527 | 0.712 | 0.757 | 0.859 | 0.900 | 0.743 |
+| mean (judge NOT valid) | 0.663 | 0.629 | 0.685 | 0.725 | 0.762 | 0.748 | 0.783 | – |
+
+## Detector-as-judge (post-lock diagnostic, A0)
+
+| fold | n_real | n_synth | median_conf_real | median_conf_synth | mean_conf_real | mean_conf_synth | auc_real_vs_synth |
+|---|---|---|---|---|---|---|---|
+| 0 | 13 | 225 | 0.002 | 0.000 | 0.002 | 0.001 | 0.663 |
+| 1 | 13 | 181 | 0.000 | 0.001 | 0.013 | 0.016 | 0.481 |
+| 2 | 19 | 170 | 0.000 | 0.000 | 0.001 | 0.002 | 0.512 |
+

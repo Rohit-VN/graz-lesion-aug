@@ -22,7 +22,7 @@ ARM_ORDER = ["A0", "A1", "A2", "A3", "A7"]
 ARM_COLOR = {a: SLOTS[i] for i, a in enumerate(ARM_ORDER)}
 ARM_MARKER = {"A0": "o", "A1": "s", "A2": "^", "A3": "D", "A7": "v"}
 ARM_LABEL = {"A0": "A0 real-only", "A1": "A1 oversample ×5", "A2": "A2 copy-paste", "A3": "A3 diffusion 4×",
-             "A7": "A7"}
+             "A7": "A7 diffusion 4× + empty-inpaint neg."}
 TEXT = "#191919"; TEXT2 = "#666666"; GRID = "#e6e6e6"; NEUTRAL = "#9a9a9a"
 
 
@@ -160,6 +160,8 @@ def make_all(results_dir: Path, figs_dir: Path, synth_dir: Path | None = None) -
             fp = pd.read_csv(results_dir / "fingerprint.csv")
         except pd.errors.EmptyDataError:
             fp = pd.DataFrame()
+        if "subset" in fp.columns:
+            fp = fp[fp.subset == "all"]
         if len(fp):
             out.append(fingerprint_plot(fp, figs_dir / "fingerprint.png"))
     if synth_dir is not None:
