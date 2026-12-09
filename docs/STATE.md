@@ -1,13 +1,12 @@
 # STATE.md — Live project state (AUTO-36h; Claude Code updates every iteration)
 
-- **T0:** 2026-12-09T09:38 UTC · **Now:** 2026-12-09T12:38Z · **Hours used/left:** 3.5 / 32.5
-- **Phase:** F2 (generator pilot) — ~1 h behind the §3 timeline (iterations were blocked by the Claude usage limit 11:20–12:20 UTC); deadlines G5 lock T0+22 h = 07:38 UTC 10 Dec still comfortable
-- **Done:** F0 (data: 45 lesions / 42 images / 24 patients; cache on gpu VM), F1 (splits seed 198; sites 300/fold, KDE fallback; CP + hard-paste; YOLO harness; smoke; timing 15.9 min/40 ep), G0, G1, PREREG filled, **tag prereg-v1**; F2 code (LoRA trainer, memorisation, pool/pilot with G2/G3 rules)
-- **Running jobs (gpu VM, L4):**
-  - LoRA fold 0 (python pid 44186, log `/content/gla/logs/gen1.log`; 800 steps @ 2.2 s/step; saves 300/400/800) — ETA ~13:28 UTC
-  - chain `gen2` (log `/content/gla/logs/gen2.log`): waits for pid 44186 → `gla pilot` (4 configs × 20 sites × 3 cands → g2.json, ETA ~13:50) → `gla pool --fold 0 1 2` (trains folds 1–2 LoRA at chosen steps; ETA ~15:30) → `gla empty` → `gla queue run` (12 core jobs ≈ 4 h, ETA ~19:30 UTC)
-- **Next action:** poll gen2; when `artifacts/pilot/fold0/g2.json` exists, sync `artifacts/pilot` + `artifacts/lora`, write reports/gates/G2.md (+grids); if pilot crashed → fix code, push, relaunch pilot concurrently with the queue. Meanwhile write F5 (judge/C2ST) + F6 (lock/analysis on simulated predictions, stats simulation) code.
-- **Gate decisions:** G0 ✅ (reports/gates/G0.md) · G1 ✅ 40 epochs (G1.md) · G2 ☐ · G3 ☐ · G5 ☐
-- **Locked values:** imgsz 1024 · epochs 40 · negatives 1000 · LoRA steps ? (G2) · guidance ? (G2)
-- **Budget:** start 100.00 units · 92.33 at 12:57 UTC (rate 2.73/h, 1 L4 VM) · see results/budget.csv
-- **Issues:** colab exec occasionally returns "Connection was lost" (transient; retry with timeout). Registration acceptance < 1% → all sites KDE (logged at G0).
+- **T0:** 2026-12-09T09:38 UTC · **Now:** 2026-12-09T13:25Z · **Hours used/left:** 3.8 / 32.2
+- **Phase:** F3 (pools, all folds) running on the VM. F2 closed with G2 = diffusion. About on the §3 timeline (F3 box is T0+5–8 h; we entered at T0+3.5 h). G5 lock deadline T0+22 h = 07:38 UTC 10 Dec.
+- **Done:** F0, F1, G0, G1, PREREG + tag prereg-v1; F2 LoRA fold 0 (800 steps, saves 300/400/800) + pilot sweep → **G2 ✅ diffusion, s800_g7** (reports/gates/G2.md, grids in reports/figs/pilot/); F5 code (`gla judge`, `gla dajpred`, synth_diff predict split); F6 code (`gla lock`, `gla analyze`, `gla simstats`; pooled FROC-4, BCa, permutation, Holm, AP50, AUROC, fingerprint McNemar, detector-as-judge); 21 unit tests pass.
+- **Stats simulation (reports/stats_simulation.md, 200 sims × Δ ∈ {0, 0.20}, no study data):** type-I error 0.060, power at 20 pp 0.975, BCa coverage 0.945 / 0.940 **after a bug fix**: bootstrap replicates that drew no lesion patient in a fold produced NaN CIs (coverage 0.67 before the fix). Now a fold without lesions contributes 0/0 → 0, and bootstrap SD matches the true sampling SD (0.054 vs 0.055).
+- **Running jobs (gpu VM, L4):** chain `gen2` (log `/content/gla/logs/gen2.log`): `gla pool --fold 0 1 2` (fold 0 generation ≈ 25 min; LoRA folds 1–2 at 800 steps ≈ 30 min each + ≈ 25 min generation each; ETA ≈ 15:40 UTC) → `gla empty` (≈ 20 min) → `gla queue run` (12 core jobs ≈ 4 h; ETA ≈ 20:00 UTC).
+- **Next action:** poll gen2 every ~15 min; when each `artifacts/synth/fold{f}/diff/DONE` appears, sync `artifacts/synth/fold{f}/diff/{funnel.json,index.parquet,cands.parquet}` + `artifacts/lora` and write reports/gates/G3.md (accepted vs 4n, memorisation rate, events). Check that reports/stats_simulation.md was regenerated and commit it. Next code: F6 figures (FROC curves, forest plot, funnel, fingerprint bars; read the dataviz skill first), report skeleton (F7), and a laptop-side `gla report` that produces tables from results/*.csv. After the queue: push code (judge/dajpred are not on the VM yet; the queue process keeps its imported code), run `gla judge` + `gla dajpred`, sync, stop the VM.
+- **Gate decisions:** G0 ✅ (G0.md) · G1 ✅ 40 epochs (G1.md) · G2 ✅ diffusion s800_g7, no retry (G2.md) · G3 ☐ · G5 ☐
+- **Locked values:** imgsz 1024 · epochs 40 · negatives 1000 · LoRA steps 800 · guidance 7 · τ_memo = 0.610 (fold 0)
+- **Budget:** start 100.00 units · 90.51 at ~13:05 UTC (rate 2.73/h, 1 L4 VM) · see results/budget.csv. Projected use to the end of F5 ≈ 22 units.
+- **Issues:** `colab exec` sometimes returns "Connection was lost" (transient; retry). sync.sh keeps one mtime baseline per session, so a partial sync hides older files from later syncs. Workaround used for artifacts/lora: temporarily reset `mirror/.last_sync_gpu`. Registration acceptance < 1% → all sites KDE (logged at G0).
