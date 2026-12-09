@@ -120,6 +120,8 @@ def c2st_auc(E_real, g_real, E_syn, g_syn, seed: int = 0) -> float:
     if len(E_syn) < 5 or len(E_real) < 5:
         return float("nan")
     ns = min(5, len(set(grp[y == 0])), len(set(grp[y == 1])))
+    if ns < 2:
+        return float("nan")
     sc = np.zeros(len(y))
     for tr, te in StratifiedGroupKFold(ns, shuffle=True, random_state=seed).split(X, y, grp):
         clf = LogisticRegression(C=1.0, max_iter=2000, class_weight="balanced").fit(X[tr], y[tr])
@@ -163,7 +165,7 @@ def config_metrics(cands: pd.DataFrame, payload: dict, calib: dict, enc_sscd, E_
         Es = enc_sscd([payload[k]["crop"] for k in keys])
         m["diversity"] = diversity(Es)
         Ed = np.stack([payload[k]["emb_dino"] for k in keys])
-        m["c2st_auc"] = c2st_auc(E_real_dino, g_real, Ed, acc.host_patient.values)
+        m["c2st_auc"] = c2st_auc(E_real_dino, g_real, Ed, acc.site_id.values)
     else:
         m["diversity"] = 0.0; m["c2st_auc"] = float("nan")
     fails = []

@@ -1,20 +1,21 @@
-# Overnight queue (built by CC at G3; this is the template). Runs sequentially on one L4 VM.
+# Overnight queue (AUTO-36h). Runs sequentially on the gpu L4 VM after the generator pools.
+# Generator-independent arms (A0, A1) first, then the paired arms (A2 CP, A3 diffusion) that need diff_order.
 # Each job: build arm -> train -> predict test (blind) -> predict fp_empty / fp_clean. Skips jobs with DONE.
-session: queue
+session: gpu
 jobs:
   - {arm: A0, fold: 0, seed: 0}
   - {arm: A1, fold: 0, seed: 0}
-  - {arm: A2, fold: 0, seed: 0}
-  - {arm: A3, fold: 0, seed: 0}
   - {arm: A0, fold: 1, seed: 0}
   - {arm: A1, fold: 1, seed: 0}
-  - {arm: A2, fold: 1, seed: 0}
-  - {arm: A3, fold: 1, seed: 0}
   - {arm: A0, fold: 2, seed: 0}
   - {arm: A1, fold: 2, seed: 0}
+  - {arm: A2, fold: 0, seed: 0}
+  - {arm: A3, fold: 0, seed: 0}
+  - {arm: A2, fold: 1, seed: 0}
+  - {arm: A3, fold: 1, seed: 0}
   - {arm: A2, fold: 2, seed: 0}
   - {arm: A3, fold: 2, seed: 0}
-optional_jobs:   # only if time remains (decided by CC + human after the 12 core jobs)
+optional_jobs:   # A7 only if the 12 core jobs finish before T0+18 h and units >= 15 (plan F4)
   - {arm: A7, fold: 0, seed: 0}
   - {arm: A7, fold: 1, seed: 0}
   - {arm: A7, fold: 2, seed: 0}

@@ -31,6 +31,9 @@ def synth_sites(cfg, fold: int, k: int) -> list[str]:
     """First k sites of diff_order (paired across CP/diff/empty). Without a diffusion pool (fallback), site order."""
     order = diff_order(cfg, fold)
     if order is None:
+        g2 = P(cfg, "artifacts_dir", "pilot", "fold0", "g2.json")
+        if not (g2.exists() and json.loads(g2.read_text()).get("outcome") == "fallback"):
+            raise RuntimeError(f"fold {fold}: no diff_order yet and G2 is not 'fallback' -> paired arms must wait")
         order = pd.read_parquet(P(cfg, "artifacts_dir", "sites", f"fold{fold}", "sites.parquet")).site_id.tolist()
     return order[:k]
 
