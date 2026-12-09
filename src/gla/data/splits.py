@@ -74,3 +74,27 @@ def build_lists(img: pd.DataFrame, pf: pd.DataFrame, cfg) -> dict[int, dict[str,
         assert not (set(lists["negatives"]) & set(lists["hosts"]))
         out[f] = lists
     return out
+
+
+def run_splits(cfg, force: bool = False) -> None:
+    """gla splits: fold search + per-fold lists -> cache/splits/{folds.parquet, fold{f}.json, report.md}."""
+    from gla.data import store
+    from gla.utils.config import P
+    from gla.utils.io import write_json, write_parquet, write_text
+    from gla.utils.manifest import Manifest
+    out = P(cfg, "cache_dir", "splits")
+    if (out / "DONE").exists() and not force:
+        print("splits DONE, skip"); return
+    man = Manifest(out, "splits", cfg)
+    img = store.images(cfg)
+    seed, score, pf, stats = search_folds(img, cfg.splits.n_folds, cfg.splits.seed_search)
+    write_parquet(out / "folds.parquet", pf)
+    lists = build_lists(img, pf, cfg)
+    rep = [f"# Splits\n\nbest seed {seed} score {score:.3f}\n", stats.to_string(index=False), ""]
+    for f, L in lists.items():
+        write_json(out / f"fold{f}.json", L)
+        rep.append(f"fold {f}: " + ", ".join(f"{k}={len(v)}" for k, v in L.items()))
+    write_text(out / "report.md", "\n".join(rep))
+    man.add(seed=int(seed), score=float(score), stats=stats.to_dict("records")).write()
+    (out / "DONE").write_text("ok")
+    print("\n".join(rep))

@@ -149,6 +149,7 @@ gates:
   memo_max_reject_rate: 0.5
 detector:
   model: yolo11s.pt
+  imgsz: 1024
   epochs: 40
   batch: 16
   workers: 8

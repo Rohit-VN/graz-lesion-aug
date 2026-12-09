@@ -1,7 +1,9 @@
-"""gla CLI:  python -m gla.cli <group> <step> [--fold f] [--limit N] [--force] [--dry-run]"""
+"""gla CLI:  python -m gla.cli <step> [--fold f] [--limit N] [--force]"""
 from __future__ import annotations
 
-from typing import Optional
+import json
+import time
+from typing import List, Optional
 
 import typer
 
@@ -10,25 +12,143 @@ from gla.utils.config import load_config
 app = typer.Typer(add_completion=False, no_args_is_help=True)
 data_app = typer.Typer(no_args_is_help=True)
 app.add_typer(data_app, name="data")
+queue_app = typer.Typer(no_args_is_help=True)
+app.add_typer(queue_app, name="queue")
+Opt = typer.Option
+
+
+def _cfg(over: Optional[List[str]] = None):
+    return load_config(over or None)
 
 
 @data_app.command("all")
-def data_all(limit: Optional[int] = None, skip_if_done: bool = typer.Option(True, "--skip-if-done/--no-skip")):
+def data_all(limit: Optional[int] = None, skip_if_done: bool = Opt(True, "--skip-if-done/--no-skip")):
     """download -> unzip -> inspect -> parse -> convert (idempotent)."""
     from gla.data.pipeline import data_all as run
-    run(load_config(), limit)
+    run(_cfg(), limit)
 
 
 @data_app.command("parse")
 def data_parse(limit: Optional[int] = None):
     from gla.data.pipeline import parse_and_convert
-    parse_and_convert(load_config(), limit)
+    parse_and_convert(_cfg(), limit)
+
+
+@app.command("splits")
+def splits(force: bool = False):
+    from gla.data.splits import run_splits
+    run_splits(_cfg(), force)
+
+
+@app.command("sites")
+def sites(fold: int = Opt(..., "--fold"), force: bool = False):
+    from gla.gen.cp import run_sites
+    run_sites(_cfg(), fold, force)
+
+
+@app.command("cp")
+def cp(fold: int = Opt(..., "--fold"), force: bool = False):
+    from gla.gen.cp import run_cp
+    run_cp(_cfg(), fold, force)
+
+
+@app.command("f1prep")
+def f1prep(force: bool = False):
+    """splits + sites + CP for all folds (CPU)."""
+    from gla.data.splits import run_splits
+    from gla.gen.cp import run_cp, run_sites
+    cfg = _cfg()
+    run_splits(cfg, False)
+    for f in range(cfg.splits.n_folds):
+        run_sites(cfg, f, force)
+        run_cp(cfg, f, force)
+
+
+@app.command("arm")
+def arm(arm: str = Opt(..., "--arm"), fold: int = Opt(..., "--fold"), limit: Optional[int] = None):
+    from gla.det.yolo import build_arm
+    build_arm(_cfg(), arm, fold, limit)
+
+
+@app.command("train")
+def train(arm: str = Opt(..., "--arm"), fold: int = Opt(..., "--fold"), seed: int = 0, epochs: Optional[int] = None,
+          over: Optional[List[str]] = Opt(None, "--set")):
+    from gla.det.yolo import build_arm, train as tr
+    from gla.utils.config import P
+    cfg = _cfg(over)
+    y = build_arm(cfg, arm, fold)
+    tr(cfg, P(cfg, "runs_dir", f"{arm}_f{fold}_s{seed}"), y, seed, epochs)
+
+
+@app.command("smoke")
+def smoke(fold: int = 0, timing_epochs: int = 2):
+    """Smoke: A0 2 epochs on 200 images + predict 50 test images; timing: A1 `timing_epochs` epochs -> G1 numbers."""
+    import pandas as pd
+    from gla.det.yolo import build_arm, predict_split, train as tr
+    from gla.utils.config import P
+    from gla.utils.io import write_json
+    cfg = _cfg()
+    out = {}
+    t = time.time()
+    y = build_arm(cfg, "A0", fold, limit=200, out_root=P(cfg, "work_dir", "arms", "smoke"))
+    rd = P(cfg, "runs_dir", "smoke")
+    tr(cfg, rd, y, 0, 2)
+    predict_split(cfg, rd, fold, "test", out_dir=P(cfg, "work_dir", "smoke_preds"), limit=50)
+    out["smoke_min"] = round((time.time() - t) / 60, 2)
+    t = time.time()
+    y = build_arm(cfg, "A1", fold)
+    rd = P(cfg, "runs_dir", "timing_A1")
+    tr(cfg, rd, y, 0, timing_epochs)
+    wall = time.time() - t
+    out["timing_wall_min"] = round(wall / 60, 2)
+    rc = rd / "results.csv"
+    per_epoch = None
+    if rc.exists():
+        df = pd.read_csv(rc); df.columns = [c.strip() for c in df.columns]
+        if "time" in df.columns and len(df) >= 2:
+            per_epoch = float(df["time"].iloc[-1] - df["time"].iloc[0]) / (len(df) - 1)
+        out["results_cols"] = list(df.columns)
+    if per_epoch is None:
+        per_epoch = wall / timing_epochs
+    out["sec_per_epoch"] = round(per_epoch, 1)
+    out["projected_40ep_min"] = round((per_epoch * 40 + max(0.0, wall - per_epoch * timing_epochs)) / 60, 1)
+    t = time.time()
+    predict_split(cfg, rd, fold, "test", out_dir=P(cfg, "work_dir", "timing_preds"))
+    out["predict_test_min"] = round((time.time() - t) / 60, 2)
+    write_json(P(cfg, "results_dir", "timing.json"), out)
+    print(json.dumps(out), flush=True)
+
+
+@app.command("predict")
+def predict(run: str = Opt(..., "--run"), fold: int = Opt(..., "--fold"), split: str = "test"):
+    from gla.det.yolo import predict_split
+    from gla.utils.config import P
+    cfg = _cfg()
+    predict_split(cfg, P(cfg, "runs_dir", run), fold, split)
+
+
+@app.command("empty")
+def empty(fold: Optional[int] = None, which: str = "both", limit: Optional[int] = None):
+    """Empty inpaints (base SD) for fingerprint sites (fp) and training sites (train); all folds if --fold omitted."""
+    from gla.gen.empty import run_empty
+    cfg = _cfg()
+    inp = None
+    folds = [fold] if fold is not None else list(range(cfg.splits.n_folds))
+    for w in (["fp", "train"] if which == "both" else [which]):
+        for f in folds:
+            inp = run_empty(cfg, f, w, limit, inp)
+
+
+@queue_app.command("run")
+def queue_run(queue: str = Opt("configs/queue_overnight.yaml", "--queue"), optional: bool = False):
+    from gla.det.queue import run_queue
+    run_queue(_cfg(), queue, optional)
 
 
 @app.command("info")
 def info():
     from omegaconf import OmegaConf
-    print(OmegaConf.to_yaml(load_config()))
+    print(OmegaConf.to_yaml(_cfg()))
 
 
 if __name__ == "__main__":

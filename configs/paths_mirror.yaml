@@ -1,0 +1,14 @@
+# Laptop-side analysis of mirrored VM outputs (no images except what was synced).
+vm_root: mirror
+drive_root: mirror
+raw_dir: mirror/raw
+local_cache: mirror/cache
+work_dir: mirror/work
+hf_home: mirror/hf_cache
+cache_dir: mirror/cache
+artifacts_dir: mirror/artifacts
+runs_dir: mirror/runs
+preds_dir: mirror/preds
+logs_dir: mirror/logs
+results_dir: mirror/results
+laptop_mirror: mirror
