@@ -1,4 +1,16 @@
-R2 LAPTOP DONE - ready for GPU launch
+R2 GPU RUNNING - WP6 setup chain on VM `gpu` (L4)
+
+# STATE.md — ROUND 2 GPU pass (PLAN_ROUND2 WP6 → WP7 → WP8)
+
+- **Now:** 2026-12-13T12:00Z · **WP:** 6 (setup chain) · **T0** 2026-12-13T11:01Z (`results/r2/T0.txt`), deadline T0+36 h = 2026-12-14T23:01Z; STOP_QUEUE cut-off T0+34 h = 2026-12-14T21:01Z. Used ≈ 1.0 h.
+- **Done this iteration:** `colab new gpu --gpu L4` (first try HTTP 503 no capacity, retry OK 11:12Z); code pushed; 1.27 GB mirror tarball uploaded in 152 × 8 MB chunks (new `scripts/remote/upload_chunked.sh`; one-shot upload was OOM-killed / timed out, see ASSUMPTIONS); `scripts/remote/r2_chain.sh 65.17 2.73` launched detached 11:54Z (pid file `/content/gla/logs/r2chain.pid`).
+- **VM / chain status (12:00Z):** ALIVE, step `r2data` (download + unzip OK, parse/splits/convert running). `versions`: ultralytics 8.4.231 matches lock; diffusers/peft mismatch (only harm, pri 6; ASSUMPTIONS).
+- **Next action:** poll `scripts/remote/poll.sh gpu r2chain`; on `SYNC_READY_hn` sync `artifacts/r2/mine` (H1 sheets); upload `docs/r2_hn_exclusions.txt` only if a human wrote it before the pretrain ends (none now → all 500 kept). Then SYNC_READY_lists/inner/setup syncs and PREREG_v2 §7 rule outputs.
+- **Budget:** 71.17 at 11:01Z (`colab usage`) → 69.40 at 11:56Z; reserve 6; chain budget 65.17 (guard on VM). Setup line item 10.75; upload overhead ≈ 1.8 units so far (42 min VM idle during upload).
+- **Decisions:** L4 retry instead of another GPU type; chunked upload (infrastructure, not a deviation). Ledger: `results/r2/budget_ledger.csv`.
+
+---
+## Laptop-pass record (unchanged below)
 
 # STATE.md — ROUND 2: laptop work complete, waiting for the GPU autopilot (PLAN_ROUND2.md WP6 → WP7 → WP8)
 
