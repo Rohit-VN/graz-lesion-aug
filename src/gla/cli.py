@@ -305,5 +305,36 @@ def r2verify(inv: str = Opt("configs/r2_inventory.json", "--inv")):
         raise typer.Exit(3)
 
 
+@app.command("r1explore")
+def r1explore(b: int = Opt(2000, "--B"), perms: int = Opt(2000, "--perms"), seed: int = 0,
+              repro: bool = Opt(False, "--repro/--no-repro")):
+    """WP1 (laptop, GLA_PATHS=configs/paths_mirror.yaml): EXPLORATORY round-1 re-analysis -> results/exploratory_r1/."""
+    from gla.eval.explore_r1 import reproduction_check, run_r1explore
+    cfg = _cfg()
+    r = run_r1explore(cfg, B=b, n_perm=perms, seed=seed)
+    print(json.dumps(r, indent=1, default=str))
+    if repro:
+        rr = reproduction_check(cfg)
+        print(json.dumps({k: v for k, v in rr.items() if k in ("ok", "max_abs_diff_main", "max_abs_diff_contrasts")}))
+
+
+@app.command("simstats2")
+def simstats2(n_sims: int = 150, b: int = Opt(200, "--B"), perms: int = 500, seed: int = 0, n_jobs: int = 2):
+    """WP2.8 (laptop): simulation v2 (real lesion counts, 2 seeds, seed noise) -> reports/r2/stats_simulation_v2.md."""
+    from gla.eval.simulate import lesion_counts_per_fold, run_simulation_v2, summarise_v2
+    from gla.utils.config import repo_path
+    from gla.utils.io import write_json, write_text
+    cfg = _cfg()
+    counts = lesion_counts_per_fold(cfg)
+    df, info = run_simulation_v2(cfg.eval, counts, n_sims=n_sims, B=b, n_perm=perms, seed=seed, n_jobs=n_jobs,
+                                 log=lambda s: print(s, flush=True))
+    df.to_csv(repo_path("results", "r2", "stats_simulation_v2.csv"), index=False)
+    md, summ = summarise_v2(df, info, b, perms, counts)
+    write_text(repo_path("reports", "r2", "stats_simulation_v2.md"), md)
+    write_json(repo_path("results", "r2", "stats_simulation_v2.json"), dict(info=info, summary=summ, counts=counts,
+                                                                           n_sims=n_sims, B=b, n_perm=perms))
+    print(md)
+
+
 if __name__ == "__main__":
     app()

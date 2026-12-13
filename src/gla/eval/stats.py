@@ -15,9 +15,12 @@ def cluster_weights(patients: np.ndarray, rng: np.random.Generator | None, ident
     return dict(zip(u.tolist(), c.astype(float).tolist()))
 
 
-def bca(theta_hat, boots, jack, alpha=0.05):
-    boots = np.asarray(boots); jack = np.asarray(jack)
-    p = np.clip(np.mean(boots < theta_hat), 1e-6, 1 - 1e-6)
+def bca(theta_hat, boots, jack, alpha=0.05, ties: bool = True):
+    """BCa interval. ties=True (round 2, PLAN_ROUND2 WP2.5): bias-correction p = mean(boots < θ) + 0.5·mean(boots == θ).
+    ties=False reproduces round 1 (p = mean(boots < θ)); round-1 official tables are not recomputed."""
+    boots = np.asarray(boots, float); jack = np.asarray(jack, float)
+    p = np.mean(boots < theta_hat) + (0.5 * np.mean(boots == theta_hat) if ties else 0.0)
+    p = np.clip(p, 1e-6, 1 - 1e-6)
     z0 = norm.ppf(p)
     d = jack.mean() - jack
     a = (d ** 3).sum() / (6 * ((d ** 2).sum()) ** 1.5 + 1e-12)

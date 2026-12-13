@@ -123,3 +123,132 @@ def summarise(df: pd.DataFrame, B: int, n_perm: int) -> str:
                  " (simulation world, not the study data). A null result is reported as 'no detectable difference at "
                  "this sample size'.")
     return "\n".join(lines) + "\n"
+
+
+# ===================================================================== ROUND 2 simulation (PLAN_ROUND2 WP2.8)
+def lesion_counts_per_fold(cfg) -> list[list[int]]:
+    """Real lesion counts per lesion-bearing test patient per fold (counts only, from lesions.parquet)."""
+    from gla.data import store
+    les = store.lesions(cfg).merge(store.folds(cfg), on="patient_id")
+    return [sorted(g.groupby("patient_id").size().tolist(), reverse=True) for _, g in les.groupby("fold")]
+
+
+def make_world_v2(rng, counts: list[list[int]], n_pat_fold: int = 600, img_per_pat: int = 3):
+    """Like make_world, but lesion-bearing patients carry the real per-patient lesion counts (e.g. one 10-lesion
+    patient in fold 2). Lesion difficulty z is shared by a patient's lesions (same child) plus a lesion term."""
+    truths, les_z = [], []
+    pid = 0
+    for f, cnt in enumerate(counts):
+        pats = np.arange(pid, pid + n_pat_fold); pid += n_pat_fold
+        stems = [f"f{f}_p{p}_{k}" for p in pats for k in range(img_per_pat)]
+        imgs = pd.DataFrame(dict(filestem=stems, patient_id=np.repeat(pats, img_per_pat)))
+        lp = rng.choice(pats, len(cnt), replace=False)
+        rows, z = [], []
+        for p, c in zip(lp, cnt):
+            zp = rng.normal(0, 0.7)
+            for _ in range(c):
+                st = f"f{f}_p{p}_{rng.integers(img_per_pat)}"
+                x0, y0 = rng.uniform(100, 800, 2); s = rng.uniform(15, 60)
+                rows.append(dict(filestem=st, patient_id=p, x0=x0, y0=y0, x1=x0 + s, y1=y0 + s))
+                z.append(zp + rng.normal(0, 0.7))
+        truths.append(FoldTruth(fold=f, images=imgs, lesions=pd.DataFrame(rows)))
+        les_z.append(np.array(z))
+    return truths, les_z
+
+
+def _arm_seed_preds(rng, truths, zs, mu, sigma_seed):
+    shift = rng.normal(0, sigma_seed) if sigma_seed > 0 else 0.0
+    return [sim_preds(rng, t, z, mu + shift) for t, z in zip(truths, zs)]
+
+
+def calibrate_sigma_seed(ecfg, counts, target_sd: float = 0.07, mu0: float = 1.5, seed: int = 321, worlds: int = 12,
+                         n_seed: int = 6) -> tuple[float, float]:
+    """σ_seed such that the within-world SD of seed FROC-4 ≈ target_sd. Returns (σ, SD at σ = 0)."""
+    from gla.eval.analysis import FoldArm, pooled_sens
+    targets = list(ecfg.fp_targets_primary)
+
+    def sd_at(sig):
+        rng = np.random.default_rng(seed)
+        sds = []
+        for _ in range(worlds):
+            truths, zs = make_world_v2(rng, counts)
+            ones = [np.ones(len(t.patients)) for t in truths]
+            v = []
+            for _ in range(n_seed):
+                ps = _arm_seed_preds(rng, truths, zs, mu0, sig)
+                v.append(pooled_sens([FoldArm.build(p, t) for p, t in zip(ps, truths)], truths, ones, targets).mean())
+            sds.append(np.std(v, ddof=1))
+        return float(np.sqrt(np.mean(np.square(sds))))
+    sd0 = sd_at(0.0)
+    if sd0 >= target_sd:
+        return 0.0, sd0
+    lo, hi = 0.0, 3.0
+    for _ in range(10):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if sd_at(mid) < target_sd else (lo, mid)
+    return (lo + hi) / 2, sd0
+
+
+def _one_sim_v2(ecfg, counts, td, delta, s, base_seed, mu0, sigma_seed, n_seeds, B, n_perm):
+    from gla.eval.analysis import primary_analysis_seeds
+    rng = np.random.default_rng([base_seed, int(round(td * 1000)), s])
+    truths, zs = make_world_v2(rng, counts)
+    px = {k: _arm_seed_preds(rng, truths, zs, mu0 + delta, sigma_seed) for k in range(n_seeds)}
+    py = {k: _arm_seed_preds(rng, truths, zs, mu0, sigma_seed) for k in range(n_seeds)}
+    r = primary_analysis_seeds({"X": px, "Y": py}, truths, ecfg, sequence=[("X", "Y")], seed=s, B=B, n_perm=n_perm)
+    c = r["contrasts"].iloc[0]
+    return dict(true_diff=td, sim=s, diff=c["diff"], lo=c["lo"], hi=c["hi"], lo_si=c["lo_seedinfl"],
+                hi_si=c["hi_seedinfl"], p=c["p_perm"], froc4_y=float(r["main"].set_index("arm").at["Y", "froc4"]),
+                s2_seed=float(r["seed_var_pooled"]))
+
+
+def run_simulation_v2(ecfg, counts, n_sims: int = 150, diffs=(0.0, 0.10, 0.20, 0.30), n_seeds: int = 2, B: int = 200,
+                      n_perm: int = 500, seed: int = 0, mu0: float = 1.5, target_sd: float = 0.07, n_jobs: int = 1,
+                      log=print) -> tuple[pd.DataFrame, dict]:
+    from joblib import Parallel, delayed
+    sigma, sd0 = calibrate_sigma_seed(ecfg, counts, target_sd, mu0)
+    log(f"sigma_seed = {sigma:.3f} (seed SD at sigma 0: {sd0:.3f}; target {target_sd})")
+    rows = []
+    info = dict(sigma_seed=sigma, seed_sd_at_sigma0=sd0, target_sd=target_sd, deltas_mu={})
+    for td in diffs:
+        delta = calibrate_mu(td, ecfg, mu0)
+        info["deltas_mu"][td] = delta
+        t0 = time.time()
+        rows += Parallel(n_jobs=n_jobs)(delayed(_one_sim_v2)(ecfg, counts, td, delta, s, seed, mu0, sigma, n_seeds, B,
+                                                             n_perm) for s in range(n_sims))
+        log(f"true diff {td:.2f}: delta mu {delta:.3f}, {n_sims} sims in {time.time() - t0:.0f}s")
+    return pd.DataFrame(rows), info
+
+
+def summarise_v2(df: pd.DataFrame, info: dict, B: int, n_perm: int, counts) -> tuple[str, dict]:
+    lines = ["# Stats simulation v2 (PLAN_ROUND2 WP2.8) — synthetic predictions, real lesion counts, 2 seeds", "",
+             f"World per simulation: 3 folds × 600 patients × 3 images; lesion-bearing patients per fold carry the real "
+             f"per-patient lesion counts {counts} (incl. the 10-lesion patient in fold 2); a patient's lesions share "
+             f"difficulty. FPs Poisson(1)/image. Two arms × 2 seeds; per (arm, seed) a logit shift N(0, σ_seed) with "
+             f"σ_seed = {info['sigma_seed']:.3f}, calibrated to a FROC-4 seed SD ≈ {info['target_sd']} (SD from "
+             f"per-lesion training noise alone: {info['seed_sd_at_sigma0']:.3f}). Bootstrap B = {B}, permutations = "
+             f"{n_perm} per simulation (study: 2,000 / 5,000).", "",
+             "| true Δ | sims | mean est. Δ | mean FROC-4 (Y) | rejection rate (p < 0.05) | BCa coverage | seed-inflated coverage | mean BCa width | mean seed-inflated width |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    summ = {}
+    for td, g in df.groupby("true_diff"):
+        cov = ((g.lo <= td) & (td <= g.hi)).mean(); cov_si = ((g.lo_si <= td) & (td <= g.hi_si)).mean()
+        rej = (g.p < 0.05).mean()
+        summ[float(td)] = dict(rej=float(rej), cov_bca=float(cov), cov_si=float(cov_si), w_bca=float((g.hi - g.lo).mean()),
+                               w_si=float((g.hi_si - g.lo_si).mean()), mean_diff=float(g["diff"].mean()))
+        lines.append(f"| {td:.2f} | {len(g)} | {g['diff'].mean():.3f} | {g.froc4_y.mean():.3f} | {rej:.3f} | {cov:.3f} | "
+                     f"{cov_si:.3f} | {(g.hi - g.lo).mean():.3f} | {(g.hi_si - g.lo_si).mean():.3f} |")
+    ds = sorted(summ)
+    mde = np.nan
+    for a, b in zip(ds[:-1], ds[1:]):
+        if summ[a]["rej"] < 0.8 <= summ[b]["rej"]:
+            mde = a + (0.8 - summ[a]["rej"]) / (summ[b]["rej"] - summ[a]["rej"]) * (b - a); break
+    if np.isnan(mde) and ds and summ[ds[0]]["rej"] >= 0.8:
+        mde = ds[0]
+    summ["mde_80"] = float(mde) if np.isfinite(mde) else None
+    lines += ["", "Coverage is of the calibrated true Δ (0 at Δ = 0). Rejection at Δ = 0 = empirical type-I error "
+              "(nominal 0.05); at Δ > 0 = power of one two-sided test.", "",
+              "**Expected MDE (80 % power, linear interpolation between simulated Δ):** " +
+              (f"≈ {mde * 100:.0f} pp FROC-4" if np.isfinite(mde) else "> 30 pp (power < 0.8 at every simulated Δ)") +
+              f". Type-I error {summ.get(0.0, {}).get('rej', float('nan')):.3f}. This value goes into PREREG_v2.md as the expected MDE."]
+    return "\n".join(lines) + "\n", summ

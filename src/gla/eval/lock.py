@@ -169,3 +169,115 @@ def detector_as_judge(cfg, a0_arms: list[FoldArm], truths: list[FoldTruth]) -> p
                          mean_conf_synth=float(syn.mean()),
                          auc_real_vs_synth=float(roc_auc_score(y, np.r_[real, syn])) if len(real) and len(syn) else np.nan))
     return pd.DataFrame(rows)
+
+
+# ================================================================================== ROUND 2 lock (PLAN_ROUND2 WP2.7)
+LOCK_V2 = repo_path("results", "r2", "ANALYSIS_LOCK_v2.json")
+R1_REVERIFY = ("A1", "A2", "A3")
+R1_CPNULL_DIR = "r1cpnull"   # fp_cpnull of round-1 s0 weights: preds/r1cpnull/<run>/ (round-1 preds dirs stay untouched)
+
+
+def r2_pred_path(cfg, name: str, fn: str, round1: bool = False) -> Path:
+    if round1 and fn == "fp_cpnull.parquet":
+        return P(cfg, "preds_dir", R1_CPNULL_DIR, name, fn)
+    return P(cfg, "preds_dir", name, fn)
+
+
+def r2_jobs(queue_file: str) -> list[dict]:
+    """All runs listed in the round-2 queue (every priority group), as dicts arm/fold/seed/pri/name."""
+    q = OmegaConf.load(queue_file)
+    out = []
+    for g in q.groups:
+        for j in g.jobs:
+            out.append(dict(arm=str(j.arm), fold=int(j.fold), seed=int(j.seed), pri=int(g.pri),
+                            name=f"{j.arm}_f{j.fold}_s{j.seed}"))
+    return out
+
+
+def _r2_job_states(cfg) -> dict:
+    p = P(cfg, "logs_dir", "queue_r2_status.json")
+    if p.exists():
+        try:
+            return {r["name"]: r for r in json.loads(p.read_text()).get("jobs", [])}
+        except (ValueError, KeyError):
+            return {}
+    return {}
+
+
+def try_lock_v2(cfg, queue_file: str = "configs/queue_r2.yaml", now: dt.datetime | None = None,
+                force: bool = False) -> dict | None:
+    """Write results/r2/ANALYSIS_LOCK_v2.json once the VM queue is finished (QUEUE_R2_DONE synced) or when forced
+    (deadline). Records SHA-256 of test.parquet and fp_*.parquet of every queue run present, every missing run with
+    its reason (BUDGET / FAILED / STOPPED / NOT_RUN), and re-verifies round-1 A1/A2/A3_f*_s0 against the v1 lock."""
+    if LOCK_V2.exists():
+        return json.loads(LOCK_V2.read_text())
+    if not force and not P(cfg, "logs_dir", "QUEUE_R2_DONE").exists():
+        return None
+    now = now or dt.datetime.now(dt.timezone.utc)
+    states = _r2_job_states(cfg)
+    runs, missing = {}, []
+    for j in r2_jobs(queue_file):
+        d = P(cfg, "preds_dir", j["name"])
+        if (d / "DONE").exists() and (d / "test.parquet").exists():
+            runs[j["name"]] = {f.name: file_sha(f, 64) for f in sorted(d.glob("*.parquet"))
+                               if f.name == "test.parquet" or f.name.startswith("fp_")}
+        else:
+            st = states.get(j["name"], {}).get("state", "NOT_RUN")
+            missing.append(dict(name=j["name"], pri=j["pri"], reason=st if st != "ok" else "NOT_SYNCED"))
+    v1 = json.loads(LOCK.read_text()) if LOCK.exists() else {"runs": {}}
+    r1 = {}
+    for a in R1_REVERIFY:
+        for f in range(3):
+            n = f"{a}_f{f}_s0"
+            files = {}
+            for fn, h in v1["runs"].get(n, {}).items():
+                if fn == "test.parquet" or fn.startswith("fp_"):
+                    got = file_sha(P(cfg, "preds_dir", n, fn), 64)
+                    if got != h:
+                        raise RuntimeError(f"round-1 {n}/{fn} changed since the v1 lock")
+                    files[fn] = got
+            cpn = P(cfg, "preds_dir", R1_CPNULL_DIR, n, "fp_cpnull.parquet")
+            if files and cpn.exists():
+                files["fp_cpnull.parquet"] = file_sha(cpn, 64)
+            if files:
+                r1[n] = files
+    lock = dict(time_utc=now.strftime("%Y-%m-%dT%H:%MZ"), git_sha=git_sha(), queue=queue_file,
+                reason="queue finished" if P(cfg, "logs_dir", "QUEUE_R2_DONE").exists() else "forced (deadline)",
+                runs=runs, round1_reverified=r1, missing=missing)
+    write_json(LOCK_V2, lock)
+    return lock
+
+
+def load_locked_inputs_v2(cfg):
+    """Returns (lock, truths, arm_preds {arm: {seed: [f0, f1, f2]}}, fp {arm: {seed: [{split: path} per fold]}}).
+    Refuses without results/r2/ANALYSIS_LOCK_v2.json (blind rule); every file is re-hashed against the lock.
+    An (arm, seed) enters only if all three folds are locked."""
+    if not LOCK_V2.exists():
+        raise PermissionError("results/r2/ANALYSIS_LOCK_v2.json missing: no round-2 test metric before the lock")
+    lock = json.loads(LOCK_V2.read_text())
+    load_folds(P(cfg, "cache_dir", "splits", "folds.parquet"))
+    truths = [_truth(cfg, f) for f in range(3)]
+    allruns = dict(lock["runs"]); allruns.update(lock.get("round1_reverified", {}))
+    r1names = set(lock.get("round1_reverified", {}))
+    by = {}
+    for name in allruns:
+        arm, f, s = name.rsplit("_", 2)
+        by.setdefault(arm, {}).setdefault(int(s[1:]), {})[int(f[1:])] = name
+    arm_preds, fp = {}, {}
+    for arm, seeds in sorted(by.items()):
+        for s, folds in sorted(seeds.items()):
+            if sorted(folds) != [0, 1, 2]:
+                print(f"{arm} seed {s}: folds {sorted(folds)} locked -> excluded (incomplete)")
+                continue
+            ps, fps = [], []
+            for f in range(3):
+                n = folds[f]
+                r1 = n in r1names
+                for fn, h in allruns[n].items():
+                    if file_sha(r2_pred_path(cfg, n, fn, r1), 64) != h:
+                        raise RuntimeError(f"{n}/{fn} changed after the v2 lock")
+                ps.append(pd.read_parquet(r2_pred_path(cfg, n, "test.parquet", r1)))
+                fps.append({fn[:-8]: r2_pred_path(cfg, n, fn, r1) for fn in allruns[n] if fn.startswith("fp_")})
+            arm_preds.setdefault(arm, {})[s] = ps
+            fp.setdefault(arm, {})[s] = fps
+    return lock, truths, arm_preds, fp
