@@ -1,2 +1,5 @@
 time_utc,event,balance_units,source
 2026-12-13T10:04:03Z,r2_start_balance,70.00,user-reported in the round-2 launch prompt (colab usage not run by the laptop agent)
+2026-12-13T11:01:51Z,r2_wp6_pre_vm_start,71.17,colab usage
+2026-12-13T11:13:22Z,r2_wp6_vm_started,71.17,colab usage
+2026-12-13T11:55:28Z,r2_wp6_chain_launched,69.40,colab usage
