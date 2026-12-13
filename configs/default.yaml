@@ -58,6 +58,8 @@ placement:
     - 0.85
     - 1.15
     rot_deg: 15
+    # NOTE (round 2, issue m5): elastic_alpha_frac / elastic_sigma_frac are NOT used by any code path
+    # (placement uses scale/rotation/flip only). Kept unchanged so round-1 manifest config hashes stay valid.
     elastic_alpha_frac: 0.15
     elastic_sigma_frac: 0.25
     flip_p: 0.5
