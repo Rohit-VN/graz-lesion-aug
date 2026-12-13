@@ -1,0 +1,32 @@
+# Round-2 lock (PLAN_ROUND2 WP0.3). Round 1 installed env/requirements.in UNPINNED (no lock file existed).
+# Versions actually used in round 1, recovered from the VM logs (mirror/logs/*.log banner
+# "Ultralytics 8.4.231 🚀 Python-3.13.16 torch-2.14.1+cu130") and the checkpoint metadata of
+# mirror/runs/*_s0/weights/last.pt ('version': '8.4.231').
+# diffusers / peft / transformers versions were not logged in round 1 (unknown); round 2 does no new LoRA/diffusion
+# generation that the R-regime replication depends on, so they stay unpinned and are logged at VM start
+# (scripts/remote/r2_chain.sh -> results/r2/versions.json).
+# torch is preinstalled on Colab and is NOT reinstalled; the chain records it and warns if it differs.
+# recorded: torch==2.14.1+cu130
+# recorded: python==3.13.16
+ultralytics==8.4.231
+diffusers
+transformers
+accelerate
+peft
+safetensors
+huggingface_hub
+opencv-python-headless
+scikit-image
+scikit-learn
+scipy
+pandas
+pyarrow
+omegaconf
+typer
+rich
+tqdm
+pyyaml
+matplotlib
+python-pptx
+python-docx
+ensemble-boxes

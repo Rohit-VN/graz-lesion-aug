@@ -278,5 +278,32 @@ def info():
     print(OmegaConf.to_yaml(_cfg()))
 
 
+# ============================================================================================== ROUND 2 (PLAN_ROUND2)
+@app.command("r2inventory")
+def r2inventory(mirror: str = Opt("mirror", "--mirror"), out: str = Opt("docs/R2_INVENTORY.md", "--out"),
+                json_out: str = Opt("configs/r2_inventory.json", "--json-out")):
+    """WP0 (laptop): inventory + SHA-256 of mirror/ vs manifests/ANALYSIS_LOCK -> docs/R2_INVENTORY.md."""
+    from gla.utils.config import repo_path
+    from gla.utils.inventory import write_inventory
+    r = write_inventory(repo_path(mirror), repo_path(out), repo_path(json_out))
+    print(json.dumps(r, indent=1))
+    if r["blocked"] or r["failed"]:
+        raise typer.Exit(2)
+
+
+@app.command("r2verify")
+def r2verify(inv: str = Opt("configs/r2_inventory.json", "--inv")):
+    """WP3/WP6 (VM): verify uploaded mirror artefacts under vm_root against configs/r2_inventory.json."""
+    from gla.utils.config import P, repo_path
+    from gla.utils.inventory import verify_against_inventory
+    from gla.utils.io import write_json
+    cfg = _cfg()
+    r = verify_against_inventory(P(cfg, "vm_root"), repo_path(inv))
+    write_json(P(cfg, "results_dir", "r2", "verify_upload.json"), r)
+    print(json.dumps(r, indent=1))
+    if not r["ok"]:
+        raise typer.Exit(3)
+
+
 if __name__ == "__main__":
     app()
