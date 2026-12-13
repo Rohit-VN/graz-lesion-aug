@@ -1,0 +1,31 @@
+{
+  "per_fold_identity_A0": {
+    "locked": 0.1388888888888889,
+    "ok": true,
+    "pooled_from_folds": 0.1388888888888889
+  },
+  "per_fold_identity_A1": {
+    "locked": 0.4666666666666667,
+    "ok": true,
+    "pooled_from_folds": 0.4666666666666667
+  },
+  "per_fold_identity_A2": {
+    "locked": 0.3777777777777777,
+    "ok": true,
+    "pooled_from_folds": 0.37777777777777777
+  },
+  "per_fold_identity_A3": {
+    "locked": 0.3611111111111111,
+    "ok": true,
+    "pooled_from_folds": 0.3611111111111111
+  },
+  "per_fold_identity_A7": {
+    "locked": 0.3444444444444444,
+    "ok": true,
+    "pooled_from_folds": 0.34444444444444444
+  },
+  "rule_d_changes_froc4_by_0.05": {
+    "arms": [],
+    "flag": false
+  }
+}

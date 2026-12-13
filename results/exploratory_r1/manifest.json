@@ -1,0 +1,10 @@
+{
+  "B": 2000,
+  "dominant_patient": 5453,
+  "dossier_sheet": "/home/rohit/graz-lesion-aug/results/exploratory_r1/p5453_sheet.png",
+  "finished": "2026-12-13T10:15:04.923975+00:00",
+  "git_sha": "170fbc5e2bc6790cf5b79b86e28b31f65931dd42",
+  "lock_time": "2026-12-09T20:28Z",
+  "n_perm": 2000,
+  "seed": 0
+}
