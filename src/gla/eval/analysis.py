@@ -540,19 +540,22 @@ def primary_analysis_seeds(arm_preds: dict, truths: list[FoldTruth], ecfg, *, co
         crow.append(row)
     con = pd.DataFrame(crow)
     if len(con) and with_ci:
-        con["tested"] = False; con["reject"] = False; con["reject_bonf"] = False
+        con["tested"] = False; con["reject"] = False; con["reject_bonf"] = False; con["reject_robust"] = False
         a_bonf = alpha / max(len(fams), 1)
         for fi in range(len(fams)):
             idx = con.index[(con.family == fi)].tolist()
-            go = True; go_b = True
+            go = go_b = go_r = True
             for i in idx:
                 if con.at[i, "missing"]:
-                    go = go_b = False; continue
+                    go = go_b = go_r = False; continue
                 con.at[i, "tested"] = go
                 if go:
                     con.at[i, "reject"] = bool(con.at[i, "p_perm"] < alpha); go = bool(con.at[i, "reject"])
                 if go_b:
                     con.at[i, "reject_bonf"] = bool(con.at[i, "p_perm"] < a_bonf); go_b = bool(con.at[i, "reject_bonf"])
+                if go_r:   # PREREG_v2 interpretation rule: permutation rejects AND seed-inflated CI excludes 0
+                    rr = bool(con.at[i, "p_perm"] < alpha and (con.at[i, "lo_seedinfl"] > 0 or con.at[i, "hi_seedinfl"] < 0))
+                    con.at[i, "reject_robust"] = rr; go_r = rr
         if holm_contrasts:
             sec = con[con.family.isna() & ~con.missing]
             h = holm(dict(zip(sec.contrast, sec.p_perm)))

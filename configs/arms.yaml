@@ -11,3 +11,12 @@ A7: {name: diffusion_4x_hn, real_repeat: 1, optional: true,
 A9: {name: oversample_x5_cp_4x, real_repeat: 5, fallback_only: true, synth: [{source: cp, ratio: 4, sites: first}]}
 priority: [A0, A1, A2, A3, A7]
 mvr: [A0, A1, A2, A3]
+# ---- ROUND 2 (PLAN_ROUND2 §4.2). A0–A9 above are untouched (implicit regime R).
+S5:     {regime: S,      real_repeat: 5, synth: []}
+S9:     {regime: S,      real_repeat: 9, synth: []}
+S5CP:   {regime: S,      real_repeat: 5, synth: [{source: cp,   ratio: 4, sites: first}]}
+S5DF:   {regime: S,      real_repeat: 5, synth: [{source: diff, ratio: 4, sites: first}]}
+S5COCO: {regime: S_coco, real_repeat: 5, synth: []}
+S5MX:   {regime: S,      real_repeat: 5, synth: [{source: cp, ratio: 4, sites: first, take: even}, {source: diff, ratio: 4, sites: first, take: odd}]}
+S5HC:   {regime: S,      real_repeat: 5, synth: [{source: harm, ratio: 4, sites: first}]}
+S5PR:   {regime: S,      real_repeat: 5, synth: [{source: proc, ratio: 4, sites: first}]}

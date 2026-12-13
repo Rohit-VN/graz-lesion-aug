@@ -1,0 +1,4 @@
+# PLAN_ROUND2 §4.1 / WP3.4 — detector regimes (fixed a priori). Arms without `regime` use R (round 1, unchanged).
+R: {init: yolo11s.pt, negatives: [random], hyp: {}, box_rule: legacy, epochs: 40}
+S: {init: "pretrain:graz8", negatives: [random, hard], hyp: {scale: 0.3, close_mosaic: 10}, box_rule: polygon, epochs: 40}
+S_coco: {init: yolo11s.pt, negatives: [random, hard], hyp: {scale: 0.3, close_mosaic: 10}, box_rule: polygon, epochs: 40}

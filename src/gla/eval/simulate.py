@@ -228,27 +228,40 @@ def summarise_v2(df: pd.DataFrame, info: dict, B: int, n_perm: int, counts) -> t
              f"σ_seed = {info['sigma_seed']:.3f}, calibrated to a FROC-4 seed SD ≈ {info['target_sd']} (SD from "
              f"per-lesion training noise alone: {info['seed_sd_at_sigma0']:.3f}). Bootstrap B = {B}, permutations = "
              f"{n_perm} per simulation (study: 2,000 / 5,000).", "",
-             "| true Δ | sims | mean est. Δ | mean FROC-4 (Y) | rejection rate (p < 0.05) | BCa coverage | seed-inflated coverage | mean BCa width | mean seed-inflated width |",
-             "|---|---|---|---|---|---|---|---|---|"]
+             "| true Δ | sims | mean est. Δ | mean FROC-4 (Y) | rejection rate (p < 0.05) | robust rule (p < 0.05 and seed-inflated CI excludes 0) | BCa coverage | seed-inflated coverage | mean BCa width | mean seed-inflated width |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
     summ = {}
     for td, g in df.groupby("true_diff"):
         cov = ((g.lo <= td) & (td <= g.hi)).mean(); cov_si = ((g.lo_si <= td) & (td <= g.hi_si)).mean()
         rej = (g.p < 0.05).mean()
-        summ[float(td)] = dict(rej=float(rej), cov_bca=float(cov), cov_si=float(cov_si), w_bca=float((g.hi - g.lo).mean()),
+        rob = ((g.p < 0.05) & ((g.lo_si > 0) | (g.hi_si < 0))).mean()
+        summ[f"{float(td):.2f}"] = dict(rej=float(rej), rej_robust=float(rob), cov_bca=float(cov), cov_si=float(cov_si), w_bca=float((g.hi - g.lo).mean()),
                                w_si=float((g.hi_si - g.lo_si).mean()), mean_diff=float(g["diff"].mean()))
-        lines.append(f"| {td:.2f} | {len(g)} | {g['diff'].mean():.3f} | {g.froc4_y.mean():.3f} | {rej:.3f} | {cov:.3f} | "
+        lines.append(f"| {td:.2f} | {len(g)} | {g['diff'].mean():.3f} | {g.froc4_y.mean():.3f} | {rej:.3f} | {rob:.3f} | {cov:.3f} | "
                      f"{cov_si:.3f} | {(g.hi - g.lo).mean():.3f} | {(g.hi_si - g.lo_si).mean():.3f} |")
-    ds = sorted(summ)
-    mde = np.nan
-    for a, b in zip(ds[:-1], ds[1:]):
-        if summ[a]["rej"] < 0.8 <= summ[b]["rej"]:
-            mde = a + (0.8 - summ[a]["rej"]) / (summ[b]["rej"] - summ[a]["rej"]) * (b - a); break
-    if np.isnan(mde) and ds and summ[ds[0]]["rej"] >= 0.8:
-        mde = ds[0]
+    ds = sorted(float(k) for k in summ)
+    summ = {float(k): v for k, v in summ.items()}
+
+    def _mde(key):
+        for a, b in zip(ds[:-1], ds[1:]):
+            if summ[a][key] < 0.8 <= summ[b][key]:
+                return a + (0.8 - summ[a][key]) / (summ[b][key] - summ[a][key]) * (b - a)
+        return ds[0] if ds and summ[ds[0]][key] >= 0.8 else np.nan
+    mde = _mde("rej"); mde_r = _mde("rej_robust")
+    t1 = summ.get(0.0, {}).get("rej", float("nan")); t1r = summ.get(0.0, {}).get("rej_robust", float("nan"))
+    summ = {f"{k:.2f}": v for k, v in summ.items()}
     summ["mde_80"] = float(mde) if np.isfinite(mde) else None
+    summ["mde_80_robust"] = float(mde_r) if np.isfinite(mde_r) else None
     lines += ["", "Coverage is of the calibrated true Δ (0 at Δ = 0). Rejection at Δ = 0 = empirical type-I error "
               "(nominal 0.05); at Δ > 0 = power of one two-sided test.", "",
-              "**Expected MDE (80 % power, linear interpolation between simulated Δ):** " +
-              (f"≈ {mde * 100:.0f} pp FROC-4" if np.isfinite(mde) else "> 30 pp (power < 0.8 at every simulated Δ)") +
-              f". Type-I error {summ.get(0.0, {}).get('rej', float('nan')):.3f}. This value goes into PREREG_v2.md as the expected MDE."]
+              "**Reading.** The permutation test and the BCa interval condition on the trained models: with training "
+              "(seed) noise of SD ≈ 0.07 their error rates for the *recipe-level* null are far from nominal "
+              f"(type-I {t1:.3f}; BCa coverage at Δ = 0 {summ.get('0.00', {}).get('cov_bca', float('nan')):.3f}). "
+              "The seed-inflated interval is close to nominal. Hence PREREG_v2 pre-specifies the robust rule "
+              f"(p < 0.05 AND seed-inflated CI excludes 0): type-I {t1r:.3f} in this world, where the pooled seed variance "
+              "has only 2 df (2 arms × 2 seeds); the study pools 7 two-seed arms (7 df).", "",
+              "**Expected MDE (80 % power, linear interpolation between simulated Δ):** robust rule " +
+              (f"≈ {mde_r * 100:.0f} pp FROC-4" if np.isfinite(mde_r) else "> 30 pp") + "; permutation test alone " +
+              (f"≈ {mde * 100:.0f} pp" if np.isfinite(mde) else "> 30 pp") + " (not interpretable as a recipe-level MDE "
+              "because of its inflated type-I error). The robust-rule value goes into PREREG_v2.md as the expected MDE."]
     return "\n".join(lines) + "\n", summ

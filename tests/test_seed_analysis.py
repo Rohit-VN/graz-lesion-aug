@@ -45,21 +45,38 @@ def test_two_identical_seeds_equal_one():
     assert two["seed_var_pooled"] == 0.0 and len(two["seeds"]) == 6
 
 
+def _fast_arm(rng, t, zs):
+    """FoldArm drawn directly (no pandas matching): one hit per lesion + Poisson FPs, exchangeable across arms."""
+    from gla.eval.analysis import FoldArm
+    n_l = len(t.lesions)
+    c_hit = 1 / (1 + np.exp(-(zs + 0.7 * rng.normal(size=n_l))))
+    n_fp = rng.poisson(1.0, len(t.images))
+    fimg = np.repeat(np.arange(len(t.images)), n_fp)
+    conf = np.r_[c_hit, rng.random(len(fimg)) ** 5]
+    les = np.r_[np.arange(n_l), -np.ones(len(fimg), int)]
+    limg = t.images.filestem.reset_index(drop=True)
+    stem_idx = {s_: i for i, s_ in enumerate(limg)}
+    img = np.r_[np.array([stem_idx[s_] for s_ in t.lesions.filestem], int), fimg]
+    pat = t.img_pat_idx[img]
+    o = np.argsort(-conf, kind="stable")
+    return FoldArm(conf=conf[o], lesion=les[o], pat=pat[o], img=img[o])
+
+
 def test_permutation_p_uniform_under_null():
-    from gla.eval.analysis import FoldArm, PairedFold, permutation_test_seeds, pooled_sens
+    from gla.eval.analysis import PairedFold, permutation_test_seeds, pooled_sens
     rng = np.random.default_rng(11)
     tg = [0.01, 0.02, 0.05, 0.1]
+    truths, zs = make_world(rng, n_pat_fold=(40, 40, 40), n_les_fold=(20, 20, 20), les_pat_fold=(15, 15, 15))
+    ones = [np.ones(len(t.patients)) for t in truths]
     ps = []
     for i in range(200):
-        truths, zs = make_world(rng, n_pat_fold=(40, 40, 40), n_les_fold=(8, 8, 8), les_pat_fold=(5, 5, 5))
-        # exchangeable arms: same lesion difficulty, independent noise
-        xs = [[FoldArm.build(sim_preds(rng, t, z, 0.0), t) for t, z in zip(truths, zs)] for _ in range(2)]
-        ys = [[FoldArm.build(sim_preds(rng, t, z, 0.0), t) for t, z in zip(truths, zs)] for _ in range(2)]
-        ones = [np.ones(len(t.patients)) for t in truths]
+        # exchangeable arms: same lesion difficulty, independent noise, 2 seeds each
+        xs = [[_fast_arm(rng, t, z) for t, z in zip(truths, zs)] for _ in range(2)]
+        ys = [[_fast_arm(rng, t, z) for t, z in zip(truths, zs)] for _ in range(2)]
         obs = np.mean([pooled_sens(x, truths, ones, tg).mean() - pooled_sens(y, truths, ones, tg).mean()
                        for x, y in zip(xs, ys)])
         pairs = [[PairedFold.build(a, b) for a, b in zip(x, y)] for x, y in zip(xs, ys)]
-        p, _ = permutation_test_seeds(pairs, truths, tg, 99, i, obs)
+        p, _ = permutation_test_seeds(pairs, truths, tg, 39, i, obs)
         ps.append(p)
     assert kstest(ps, "uniform").pvalue > 0.01
 

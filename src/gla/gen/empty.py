@@ -20,6 +20,20 @@ from gla.utils.manifest import Manifest
 from gla.utils.seeds import derive_seed
 
 
+def empty_keep(contrast: float, calib: dict) -> bool:
+    """'Not lesion-like' empty fill. Real lesions have NEGATIVE contrast c = (median ring − median inside)/(IQR+1)
+    in this dataset (bright inside), so the corrected rule (PLAN_ROUND2 §6.1, round-1 DEVIATIONS #2) keeps fills with
+    c above the real-lesion P95 (contrast_hi): dark or neutral fills are kept, bright lesion-like discs rejected.
+    Round 1 used c <= contrast_median (sign error); its stored index files are not rewritten."""
+    return bool(np.isfinite(contrast) and contrast > calib["contrast_hi"])
+
+
+def gen_inputs(prep: list) -> tuple[list, list]:
+    """prep rows (site, host, crop, host_crop, mask_native, im512, m512) -> (512 images, 512 masks); the round-1
+    crash came from wrong indices here (DEVIATIONS #1)."""
+    return [p[5] for p in prep], [p[6] for p in prep]
+
+
 def run_empty(cfg, fold: int, which: str = "both", limit: int | None = None, inp: Inpainter | None = None,
               batch: int = 8) -> Inpainter:
     store.lists(cfg, fold)
@@ -54,7 +68,8 @@ def run_empty(cfg, fold: int, which: str = "both", limit: int | None = None, inp
                 prep.append((s, host, *prepare(host, json.loads(s.poly), cfg.generator)))
             seeds = [derive_seed(cfg.global_seed, fold, f"empty|{s.site_id}") for s, *_ in prep]
             # prep rows: (site, host, crop, host_crop, mask_native, im512, m512) -> 512 image + 512 mask
-            gens = inp.run([p[5] for p in prep], [p[6] for p in prep], "", 1.0, seeds)
+            ims, ms = gen_inputs(prep)
+            gens = inp.run(ims, ms, "", 1.0, seeds)
             for (s, host, c, hc, m, _, _), g in zip(prep, gens):
                 comp, comp_c = finish(host, c, hc, m, g, cfg.generator)
                 cst = contrast_stat(comp_c, m)
@@ -62,7 +77,7 @@ def run_empty(cfg, fold: int, which: str = "both", limit: int | None = None, inp
                 write_png(out / f"{s.site_id}.png", r1024)
                 rows.append(dict(site_id=s.site_id, host_filestem=s.host_filestem, host_patient=s.host_patient,
                                  scale=sc, x0=s.x0 * sc, y0=s.y0 * sc, x1=s.x1 * sc, y1=s.y1 * sc, W=r1024.shape[1],
-                                 H=r1024.shape[0], contrast=cst, keep=bool(np.isfinite(cst) and cst <= calib["contrast_median"])))
+                                 H=r1024.shape[0], contrast=cst, keep=empty_keep(cst, calib)))
             print(f"{kind} f{fold}: {len(rows)}/{len(sites)}", flush=True)
         idx = pd.DataFrame(rows)
         write_parquet(out / "index.parquet", idx)

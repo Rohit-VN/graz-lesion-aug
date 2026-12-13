@@ -1,0 +1,68 @@
+# ROUND-2 queue (PLAN_ROUND2 §3.2 / §4.3 / WP7). Run on the VM by scripts/remote/r2_chain.sh:
+#   python -m gla.cli queue run --queue configs/queue_r2.yaml --budget-units <balance at VM start - 6> --rate 2.73
+# Order: pri 1 -> 6 (7 only with --allow-pri7); inside a group by fold, then arm. Each job: build arm -> train
+# (save_period -1) -> predict test, fp_empty, fp_clean, fp_cpnull -> logs/SYNC_READY_<run>. Budget guard per job.
+session: gpu
+groups:
+  - pri: 1    # the study, seed 0 (never cut voluntarily)
+    jobs:
+      - {arm: S5, fold: 0, seed: 0}
+      - {arm: S9, fold: 0, seed: 0}
+      - {arm: S5CP, fold: 0, seed: 0}
+      - {arm: S5DF, fold: 0, seed: 0}
+      - {arm: S5, fold: 1, seed: 0}
+      - {arm: S9, fold: 1, seed: 0}
+      - {arm: S5CP, fold: 1, seed: 0}
+      - {arm: S5DF, fold: 1, seed: 0}
+      - {arm: S5, fold: 2, seed: 0}
+      - {arm: S9, fold: 2, seed: 0}
+      - {arm: S5CP, fold: 2, seed: 0}
+      - {arm: S5DF, fold: 2, seed: 0}
+  - pri: 2    # the study, seed 1 + A1 (R) seed 1 (never cut voluntarily)
+    jobs:
+      - {arm: S5, fold: 0, seed: 1}
+      - {arm: S9, fold: 0, seed: 1}
+      - {arm: S5CP, fold: 0, seed: 1}
+      - {arm: S5DF, fold: 0, seed: 1}
+      - {arm: A1, fold: 0, seed: 1}
+      - {arm: S5, fold: 1, seed: 1}
+      - {arm: S9, fold: 1, seed: 1}
+      - {arm: S5CP, fold: 1, seed: 1}
+      - {arm: S5DF, fold: 1, seed: 1}
+      - {arm: A1, fold: 1, seed: 1}
+      - {arm: S5, fold: 2, seed: 1}
+      - {arm: S9, fold: 2, seed: 1}
+      - {arm: S5CP, fold: 2, seed: 1}
+      - {arm: S5DF, fold: 2, seed: 1}
+      - {arm: A1, fold: 2, seed: 1}
+  - pri: 3    # round-1 arms A2/A3 (R) seed 1
+    jobs:
+      - {arm: A2, fold: 0, seed: 1}
+      - {arm: A3, fold: 0, seed: 1}
+      - {arm: A2, fold: 1, seed: 1}
+      - {arm: A3, fold: 1, seed: 1}
+      - {arm: A2, fold: 2, seed: 1}
+      - {arm: A3, fold: 2, seed: 1}
+  - pri: 4    # S without pretraining (dropped by rule 4.6-1 if S falls back to COCO)
+    jobs:
+      - {arm: S5COCO, fold: 0, seed: 0}
+      - {arm: S5COCO, fold: 1, seed: 0}
+      - {arm: S5COCO, fold: 2, seed: 0}
+  - pri: 5    # mixed CP (even) + DF (odd) sites
+    jobs:
+      - {arm: S5MX, fold: 0, seed: 0}
+      - {arm: S5MX, fold: 1, seed: 0}
+      - {arm: S5MX, fold: 2, seed: 0}
+  - pri: 6    # harmonised CP (SDEdit); strength from rule 4.6-4
+    before: "harm --fold 0 --fold 1 --fold 2"
+    jobs:
+      - {arm: S5HC, fold: 0, seed: 0}
+      - {arm: S5HC, fold: 1, seed: 0}
+      - {arm: S5HC, fold: 2, seed: 0}
+  - pri: 7    # procedural lesions, only with --allow-pri7 (reserve unused)
+    before: "proc --fold 0 --fold 1 --fold 2"
+    optional: true
+    jobs:
+      - {arm: S5PR, fold: 0, seed: 0}
+      - {arm: S5PR, fold: 1, seed: 0}
+      - {arm: S5PR, fold: 2, seed: 0}

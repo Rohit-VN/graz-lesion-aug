@@ -1,7 +1,7 @@
 # STATE.md — ROUND 2 laptop work in progress (PLAN_ROUND2.md; round-1 final state preserved in git tag `final`)
 
 - **Now:** 2026-12-13 (UTC) · **Phase:** round-2 laptop work packages (WP0 → WP1 → WP2 → WP3 code → WP5 + §6 tests), then FINAL RECHECK.
-- **Done:** WP0 — `docs/R2_INVENTORY.md` (0 missing, 0 failed checks; `artifacts/sites` = regenerate on VM), `env/requirements.lock.txt` (ultralytics 8.4.231 pinned), `results/r2/budget_ledger.csv` (balance 70.00, user-reported), `scripts/autopilot.sh` (flock, back-off, r2 T0, 36 h, VM stop).
-- **Next:** WP1 (`gla r1explore`).
+- **Done:** WP3 code — regimes/arms (S5…S5PR), `arm_entries`/`build_arm` (R reproduces round-1 SHAs; S counts 1,645/1,761/1,773), r2lists (inner val, pretrain, S random top-up, mining pool, hard negatives), GRAZ8 pretrain, mining, faster data restore, cpnull/harm/memo-recheck/audit kit, inner rule, budget-guarded queue + `configs/queue_r2.yaml`, `scripts/remote/r2_chain.sh` + `restore_r2.sh`, cost model/projection. WP2 — seed analysis, lock v2, simulation v2 (**permutation test type-I 0.34 under seed SD 0.07 → robust rule p<0.05 AND seed-inflated CI excludes 0: type-I 0.13, MDE ≈ 23 pp**). WP1 — `results/exploratory_r1/` (reproduction 8e-17; rule (d) changes FROC-4 ≤ 0.006). WP0 — `docs/R2_INVENTORY.md` (0 missing, 0 failed checks; `artifacts/sites` = regenerate on VM), `env/requirements.lock.txt` (ultralytics 8.4.231 pinned), `results/r2/budget_ledger.csv` (balance 70.00, user-reported), `scripts/autopilot.sh` (flock, back-off, r2 T0, 36 h, VM stop).
+- **Next:** §6 tests done (74 passing) → WP5 PREREG_v2 → autopilot prompt → FINAL RECHECK.
 - **Running jobs / VMs:** none (laptop only; no colab command is run by the laptop agent).
 - **Budget:** 70.00 units (user-reported 2026-12-13).
