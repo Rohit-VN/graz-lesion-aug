@@ -57,7 +57,7 @@ while [ ! -f results/r2/ALL_DONE ] && [ "$(date +%s)" -lt "$END" ]; do
   if tail -n +"$START_LINE" $LOG | tail -n 40 | grep -qiE "$LIMIT_RE"; then
     echo "limit hit -> sleeping 20 min (VM queue continues; budget guard runs on the VM)" | tee -a $LOG; sleep 1200; continue
   fi
-  WAIT=$(cat results/NEXT_WAIT_SECONDS 2>/dev/null || echo 60)
+  WAIT=$(cat results/r2/NEXT_WAIT_SECONDS 2>/dev/null || echo 60)
   case "$WAIT" in (*[!0-9]*|'') WAIT=60;; esac
   sleep "$WAIT"
 done
