@@ -1,0 +1,24 @@
+You are running unattended; nobody will answer questions. Read PLAN_ROUND2.md fully and follow §0 strictly.
+If docs/STATE.md shows round-2 laptop work already in progress, resume from where it stopped.
+
+PART 1 - Do ONLY the laptop work packages: WP0, WP1, WP2, WP3 (code only), WP5, and the tests in §6. Commit after each WP.
+Never run any colab command and never start a VM yourself.
+STOP CONDITION: if WP0 finds anything required by §4 missing from mirror/ (especially synth/*/diff or synth/*/cp images, diff_order.json, or runs/A1_f*_s0/weights/last.pt), write "R2 BLOCKED: <what is missing>" as the first line of docs/STATE.md, commit, and stop.
+Human task H3 is not answered yet: record it in PREREG_v2.md as "pending human review" and continue.
+Update scripts/autopilot.sh and scripts/autopilot_prompt.txt so the autopilot follows PLAN_ROUND2.md (WP6 -> WP7 -> WP8): single-agent flock, usage-limit back-off pattern from WP0, 6-unit reserve, round-2 T0 written to results/r2/T0.txt (do not overwrite results/T0.txt), and a 36-hour deadline from that T0. The autopilot must stop the VM at the end and never leave it idle.
+My compute-unit balance is 70 (record it in results/r2/budget_ledger.csv).
+
+PART 2 - FINAL RECHECK before GPU. Check every item; fix anything that fails and recheck; allow at most 3 fix rounds:
+1. make test passes with zero failures.
+2. docs/R2_INVENTORY.md shows every artefact needed by §4 present and hash-verified against manifests.
+3. build_arm for A1, A2, A3 (regime R) reproduces the round-1 train-list SHAs.
+4. Dry-run build_arm for every S arm on all 3 folds in a temp dir using a placeholder hard-negative list; image counts match §5 WP3 acceptance; no leak asserts fire; then delete the temp dir.
+5. configs/queue_r2.yaml parses; the cost model projects pri 1-2 within (balance - 6 - setup); print the full projection into docs/STATE.md.
+6. bash -n passes on scripts/remote/r2_chain.sh and scripts/autopilot.sh; every "python -m gla.cli <command>" they call exists (--help runs without error).
+7. The analysis code refuses to compute any round-2 test metric without results/r2/ANALYSIS_LOCK_v2.json (test exists and passes).
+8. Round-1 files are unchanged: results/ANALYSIS_LOCK and every hash in it still match.
+9. scripts/autopilot_prompt.txt mentions PLAN_ROUND2.md, the 6-unit reserve and prereg-v2a; the flock is present.
+10. git status is clean and the tag prereg-v2a exists (create it only after items 1-9 pass).
+If anything still fails after 3 fix rounds, write "R2 BLOCKED: <failed item and why>" as the first line of docs/STATE.md, commit, and stop.
+
+If all 10 items pass: write "R2 LAPTOP DONE - ready for GPU launch" as the first line of docs/STATE.md, then the recheck results, the cost projection, and the list of contact sheets for task H3. Commit. Do NOT launch the autopilot yourself; the wrapper script does that.

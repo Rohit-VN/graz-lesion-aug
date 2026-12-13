@@ -1,6 +1,6 @@
 # R2_INVENTORY.md — round-2 WP0 inventory of `mirror/`
 
-Generated 2026-12-13T10:04Z by `gla r2inventory` (machine-readable hashes: `configs/r2_inventory.json`).
+Generated 2026-12-13T10:57Z by `gla r2inventory` (machine-readable hashes: `configs/r2_inventory.json`).
 
 **Summary:** 60 artefact groups · MISSING (blocking): **0** · regenerate: 3 · checks failed: **0** of 71 · files hashed: 102
 
