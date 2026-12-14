@@ -45,7 +45,31 @@ def _prep(img) -> Image.Image:
     return im
 
 
-def _run(arm: str, im: Image.Image) -> tuple[Image.Image, list[dict]]:
+EX_META = json.loads((HERE / "assets" / "examples.json").read_text())
+EX_BY_HASH = {}  # pixel hash -> example metadata (filenames are lost on upload, pixels are not)
+
+
+def _key(im: Image.Image) -> str:
+    import hashlib
+    return hashlib.md5(np.asarray(im.convert("L")).tobytes()).hexdigest()
+
+
+for _n, _m in EX_META.items():
+    _p = HERE / "examples" / _n
+    if _p.exists():
+        EX_BY_HASH[_key(_prep(Image.open(_p)))] = dict(_m, name=_n)
+
+
+def _hit(box, gt) -> bool:
+    """Study hit rule: IoU >= 0.3 or prediction centre inside the ground-truth box."""
+    ix = max(0.0, min(box[2], gt[2]) - max(box[0], gt[0])); iy = max(0.0, min(box[3], gt[3]) - max(box[1], gt[1]))
+    inter = ix * iy
+    union = (box[2] - box[0]) * (box[3] - box[1]) + (gt[2] - gt[0]) * (gt[3] - gt[1]) - inter
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    return (union > 0 and inter / union >= 0.3) or (gt[0] <= cx <= gt[2] and gt[1] <= cy <= gt[3])
+
+
+def _run(arm: str, im: Image.Image, gt=()) -> tuple[Image.Image, list[dict]]:
     thr = float(THR[arm])
     r = MODELS[arm].predict(im.convert("RGB"), imgsz=1024, conf=thr, iou=0.6, max_det=30,
                             device="cpu", verbose=False)[0]
@@ -53,10 +77,15 @@ def _run(arm: str, im: Image.Image) -> tuple[Image.Image, list[dict]]:
     d = ImageDraw.Draw(out)
     font = ImageFont.load_default()
     rows = []
+    for g in gt:
+        d.rectangle(g, outline=(255, 230, 0), width=2)
+        d.text((g[0], g[3] + 3), "ground truth", fill=(255, 230, 0), font=font)
     for (x0, y0, x1, y1), c in zip(r.boxes.xyxy.tolist(), r.boxes.conf.tolist()):
         d.rectangle([x0, y0, x1, y1], outline=COLORS[arm], width=3)
         d.text((x0, max(0, y0 - 12)), f"{c:.3f}", fill=COLORS[arm], font=font)
-        rows.append(dict(arm=arm, conf=round(c, 4), x0=round(x0), y0=round(y0), x1=round(x1), y1=round(y1)))
+        hit = any(_hit((x0, y0, x1, y1), g) for g in gt)
+        rows.append(dict(arm=arm, conf=round(c, 4), x0=round(x0), y0=round(y0), x1=round(x1), y1=round(y1),
+                         result=("hit (lesion)" if hit else "false positive") if gt is not None else "-"))
     return out, rows
 
 
@@ -64,13 +93,32 @@ def detect(img):
     if img is None:
         raise gr.Error("Pick an example or upload a radiograph.")
     im = _prep(img)
+    meta = EX_BY_HASH.get(_key(im))
+    gt = meta["gt"] if meta else None
     imgs, rows = [], []
     for a in ARMS:
-        o, r = _run(a, im)
+        o, r = _run(a, im, gt or [])
+        if gt is None:
+            for x in r:
+                x["result"] = "unknown (no ground truth)"
         imgs.append(o)
         rows += r
-    df = pd.DataFrame(rows, columns=["arm", "conf", "x0", "y0", "x1", "y1"])
-    return (*imgs, df)
+    df = pd.DataFrame(rows, columns=["arm", "conf", "x0", "y0", "x1", "y1", "result"])
+    if meta is None:
+        summ = "Uploaded image: no ground truth available, boxes cannot be scored."
+    elif not gt:
+        n_fp = len(df)
+        summ = (f"**{meta['kind']}** (`{meta['filestem']}`). No lesion, so every box is a false positive "
+                f"({n_fp} in total across the five arms).")
+    else:
+        live = {a: bool(((df.arm == a) & (df.result == "hit (lesion)")).any()) for a in ARMS}
+        locked = meta.get("locked_found_at_0p1fp", {})
+        lines = [f"**{meta['kind']}** (`{meta['filestem']}`, lesion {', '.join(meta['lesion_ids'])}); "
+                 "yellow box = ground truth.", "", "| arm | found now | found in locked study results |",
+                 "|---|---|---|"]
+        lines += [f"| {a} | {'yes' if live[a] else 'no'} | {'yes' if locked.get(a) else 'no'} |" for a in ARMS]
+        summ = "\n".join(lines)
+    return (*imgs, df, summ)
 
 
 EXAMPLES = sorted(str(p) for p in (HERE / "examples").glob("*.png"))
@@ -88,9 +136,11 @@ with gr.Blocks(title="Few-shot diffusion augmentation for pediatric bone lesions
             "Fold-0 YOLO11s detectors of all five arms, CPU. Boxes are shown at each arm's **0.1 false positives "
             "per image** threshold from the locked fold-0 predictions ("
             + ", ".join(f"{a} conf >= {THR[a]:.4f}" for a in ARMS) + "). "
-            "Examples: `test_host_*` are lesion-free radiographs of fold-0 **test** patients (diffusion empty-inpaint "
-            "controls, so they contain no lesion and any box is a false positive); `synthetic_A3_*` are A3 "
-            "synthetic training images with an inserted lesion (A3 saw them in training).")
+            "Examples: real radiographs of fold-0 **test** patients (never used to train any arm or generator): "
+            "`real_test_lesion_*` contain an annotated bone lesion (yellow box), chosen to cover each locked "
+            "outcome (found by all arms, missed by A0 only, found only by A1, found only by the synthetic arms "
+            "A2/A3/A7, missed by all); `real_test_no_lesion` has none. These 5 lesions are a hand-picked "
+            "illustration; the evidence is the pooled 45-lesion result in the Results tab.")
         with gr.Row():
             inp = gr.Image(label="Radiograph", type="numpy", image_mode="L", height=420)
             with gr.Column():
@@ -103,8 +153,9 @@ with gr.Blocks(title="Few-shot diffusion augmentation for pediatric bone lesions
         with gr.Row():
             for a in ("A3", "A7"):
                 outs.append(gr.Image(label=ARMS[a], height=420))
+        summ = gr.Markdown()
         tbl = gr.Dataframe(label="Detections")
-        btn.click(detect, inp, outs + [tbl], api_name="detect")
+        btn.click(detect, inp, outs + [tbl, summ], api_name="detect")
     with gr.Tab("Generated lesions"):
         gr.Markdown("Synthetic lesions from the fold-0 LoRA-adapted SD 1.5 inpainting model "
                     "(accepted after label-integrity and memorisation gates; box = target site, 2x zoom).")

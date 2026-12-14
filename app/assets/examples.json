@@ -1,0 +1,118 @@
+{
+ "real_test_lesion_1_L001.png": {
+  "kind": "real fold-0 test image with lesion",
+  "filestem": "1252_0608855023_01_WRI-L1_M012",
+  "gt": [
+   [
+    261.6,
+    294.4,
+    289.8,
+    323.5
+   ]
+  ],
+  "lesion_ids": [
+   "L001"
+  ],
+  "locked_found_at_0p1fp": {
+   "A0": true,
+   "A1": true,
+   "A2": true,
+   "A3": true,
+   "A7": true
+  }
+ },
+ "real_test_lesion_2_L013.png": {
+  "kind": "real fold-0 test image with lesion",
+  "filestem": "2832_1008151402_02_WRI-L1_M015",
+  "gt": [
+   [
+    305.7,
+    201.7,
+    325.7,
+    223.3
+   ]
+  ],
+  "lesion_ids": [
+   "L013"
+  ],
+  "locked_found_at_0p1fp": {
+   "A0": false,
+   "A1": true,
+   "A2": true,
+   "A3": true,
+   "A7": true
+  }
+ },
+ "real_test_lesion_3_L026.png": {
+  "kind": "real fold-0 test image with lesion",
+  "filestem": "5024_0988247598_01_WRI-L1_F011",
+  "gt": [
+   [
+    336.6,
+    219.3,
+    373.3,
+    256.0
+   ]
+  ],
+  "lesion_ids": [
+   "L026"
+  ],
+  "locked_found_at_0p1fp": {
+   "A0": false,
+   "A1": true,
+   "A2": false,
+   "A3": false,
+   "A7": false
+  }
+ },
+ "real_test_lesion_4_L041.png": {
+  "kind": "real fold-0 test image with lesion",
+  "filestem": "5636_0946057609_02_WRI-L2_F011",
+  "gt": [
+   [
+    304.8,
+    274.8,
+    351.3,
+    340.8
+   ]
+  ],
+  "lesion_ids": [
+   "L041"
+  ],
+  "locked_found_at_0p1fp": {
+   "A0": false,
+   "A1": false,
+   "A2": true,
+   "A3": true,
+   "A7": true
+  }
+ },
+ "real_test_lesion_5_L009.png": {
+  "kind": "real fold-0 test image with lesion",
+  "filestem": "2025_0490830158_01_WRI-L1_M013",
+  "gt": [
+   [
+    204.3,
+    93.4,
+    226.2,
+    116.3
+   ]
+  ],
+  "lesion_ids": [
+   "L009"
+  ],
+  "locked_found_at_0p1fp": {
+   "A0": false,
+   "A1": false,
+   "A2": false,
+   "A3": false,
+   "A7": false
+  }
+ },
+ "real_test_no_lesion.png": {
+  "kind": "real fold-0 test image without lesion",
+  "filestem": "1664_0421257273_01_WRI-R2_F009",
+  "gt": [],
+  "lesion_ids": []
+ }
+}
