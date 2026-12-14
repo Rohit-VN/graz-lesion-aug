@@ -1,3 +1,19 @@
+R2 ENDED - files zipped
+
+# STATE.md: ROUND 2 ENDED EARLY (2026-12-14)
+
+- **Now:** 2026-12-14T03:30Z. The user ended round 2 early.
+- **VM:** `colab sessions` shows no active session (usage 0.00/h), so there was nothing to stop or download. The `gpu` VM disappeared after it was last polled (2026-12-13T12:00Z, chain in `r2data`). The autopilot had stopped polling because of the agent usage limit. Nothing from round 2 was synced.
+- **Budget:** 68.26 units (`results/r2/budget_ledger.csv`, row `r2_ended_early_no_vm`). Round 2 used 2.91 units (71.17 → 68.26).
+- **WP8 done:**
+  - `results/r2/ANALYSIS_LOCK_v2.json` was forced. It lists 0 round-2 runs and 45 missing runs (reason ENDED_EARLY), plus the 9 re-verified round-1 runs.
+  - analyze2 ran only on A1/A2/A3 (round 1, all 3 folds), descriptive only. H1–H3 are not testable.
+  - `reports/r2/round2_report.md` was written, with figures in `reports/r2/figs/` and the run list in `results/r2/run_status_v2.csv`.
+  - `docs/DEVIATIONS.md` has an R2-END entry.
+- **Not done:** all 45 queue runs (pri 1–7) and the setup chain (pretrain, HN mining, inner runs, harm, CP-null). The §8 rewording of final_report.md was not done either.
+- **Zip:** `C:\Users\Admin\Downloads\graz_r2_files.zip`
+
+---
 R2 GPU RUNNING - WP6 setup chain on VM `gpu` (L4)
 
 # STATE.md — ROUND 2 GPU pass (PLAN_ROUND2 WP6 → WP7 → WP8)

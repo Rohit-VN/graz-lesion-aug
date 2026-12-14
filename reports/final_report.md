@@ -180,3 +180,9 @@ All code, configs, manifests (git SHA, config hash, input-list hashes, seed, GPU
 ![Figure S5. Pilot grid for the chosen generator configuration (G2).](figs/pilot/grid_s800_g7.png)
 
 Automatic gate decisions: `reports/gates/G0.md`, `reports/gates/G1.md`, `reports/gates/G2.md`, `reports/gates/G3.md`, `reports/gates/G5.md`; assumptions `docs/ASSUMPTIONS.md`; deviations `docs/DEVIATIONS.md`.
+
+---
+## Addendum: round 2 (2026-12-14)
+Round 2 (PLAN_ROUND2.md, pre-registered as PREREG_v2.md at tag `prereg-v2a`) was ended early by the user. None of its
+45 planned detector runs finished, and none of H1–H3 was tested. A descriptive re-analysis of the round-1 arms
+(A1/A2/A3) reproduces the results above. Details, and the list of runs not done: `reports/r2/round2_report.md`.

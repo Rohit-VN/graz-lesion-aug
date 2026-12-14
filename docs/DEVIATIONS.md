@@ -12,3 +12,9 @@ Log every change to a pre-registered element **before** running the affected ana
 |---|---|---|---|---|---|---|
 | 3 | 2026-12-13T10:55Z | BCa bootstrap tie handling (round-2 analyses only) | bias-correction z0 from P(θ* < θ̂) → P(θ* < θ̂) + ½·P(θ* = θ̂) (`stats.bca(ties=True)`) | FROC-4 on 45 lesions has many tied bootstrap replicates; ignoring ties biases z0. Round-1 primary analysis keeps `ties=False` so the locked tables reproduce (checked, max diff 8e-17) | Y for round 1 (round-1 results are public in the repo); N for round 2 | automatic (round-2 laptop agent) |
 | 4 | 2026-12-13T10:55Z | Empty-inpaint `keep` flag sign (code only) | keep = c ≤ contrast_hi → keep = c > contrast_hi (`gen/empty.py:empty_keep`; regression test `tests/test_gates_sign.py`) | the sign error of DEVIATIONS #2 is fixed in code. Round-1 data are not rewritten; round 2 uses the all-sites fingerprint definition (#2) as primary | Y (round-1 fingerprint results are known); the fix changes no round-1 or round-2 primary analysis | automatic (round-2 laptop agent) |
+
+## R2-END (2026-12-14): round 2 ended early by the user
+- Before this: no round-2 test result existed. No round-2 run had finished; the VM `gpu` was already gone and nothing was synced.
+- `gla lock2 --force` was run. Every missing run's reason was then set to `ENDED_EARLY` (the queue state, `NOT_RUN`, is kept as `queue_state`). This was done before `analyze2` ran.
+- analyze2 used only arms with all 3 folds (round-1 A1/A2/A3, seed 0, already seen in round 1). The results are descriptive. H1–H3 were not tested.
+- The §8 wording revisions to final_report.md were not applied; it only got an addendum.

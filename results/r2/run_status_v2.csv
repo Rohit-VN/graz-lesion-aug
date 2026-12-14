@@ -1,0 +1,55 @@
+run,arm_seed,fold,pri,status,source
+S5_f0_s0,S5_s0,0,1,ENDED_EARLY (not run),round 2 queue
+S9_f0_s0,S9_s0,0,1,ENDED_EARLY (not run),round 2 queue
+S5CP_f0_s0,S5CP_s0,0,1,ENDED_EARLY (not run),round 2 queue
+S5DF_f0_s0,S5DF_s0,0,1,ENDED_EARLY (not run),round 2 queue
+S5_f1_s0,S5_s0,1,1,ENDED_EARLY (not run),round 2 queue
+S9_f1_s0,S9_s0,1,1,ENDED_EARLY (not run),round 2 queue
+S5CP_f1_s0,S5CP_s0,1,1,ENDED_EARLY (not run),round 2 queue
+S5DF_f1_s0,S5DF_s0,1,1,ENDED_EARLY (not run),round 2 queue
+S5_f2_s0,S5_s0,2,1,ENDED_EARLY (not run),round 2 queue
+S9_f2_s0,S9_s0,2,1,ENDED_EARLY (not run),round 2 queue
+S5CP_f2_s0,S5CP_s0,2,1,ENDED_EARLY (not run),round 2 queue
+S5DF_f2_s0,S5DF_s0,2,1,ENDED_EARLY (not run),round 2 queue
+S5_f0_s1,S5_s1,0,2,ENDED_EARLY (not run),round 2 queue
+S9_f0_s1,S9_s1,0,2,ENDED_EARLY (not run),round 2 queue
+S5CP_f0_s1,S5CP_s1,0,2,ENDED_EARLY (not run),round 2 queue
+S5DF_f0_s1,S5DF_s1,0,2,ENDED_EARLY (not run),round 2 queue
+A1_f0_s1,A1_s1,0,2,ENDED_EARLY (not run),round 2 queue
+S5_f1_s1,S5_s1,1,2,ENDED_EARLY (not run),round 2 queue
+S9_f1_s1,S9_s1,1,2,ENDED_EARLY (not run),round 2 queue
+S5CP_f1_s1,S5CP_s1,1,2,ENDED_EARLY (not run),round 2 queue
+S5DF_f1_s1,S5DF_s1,1,2,ENDED_EARLY (not run),round 2 queue
+A1_f1_s1,A1_s1,1,2,ENDED_EARLY (not run),round 2 queue
+S5_f2_s1,S5_s1,2,2,ENDED_EARLY (not run),round 2 queue
+S9_f2_s1,S9_s1,2,2,ENDED_EARLY (not run),round 2 queue
+S5CP_f2_s1,S5CP_s1,2,2,ENDED_EARLY (not run),round 2 queue
+S5DF_f2_s1,S5DF_s1,2,2,ENDED_EARLY (not run),round 2 queue
+A1_f2_s1,A1_s1,2,2,ENDED_EARLY (not run),round 2 queue
+A2_f0_s1,A2_s1,0,3,ENDED_EARLY (not run),round 2 queue
+A3_f0_s1,A3_s1,0,3,ENDED_EARLY (not run),round 2 queue
+A2_f1_s1,A2_s1,1,3,ENDED_EARLY (not run),round 2 queue
+A3_f1_s1,A3_s1,1,3,ENDED_EARLY (not run),round 2 queue
+A2_f2_s1,A2_s1,2,3,ENDED_EARLY (not run),round 2 queue
+A3_f2_s1,A3_s1,2,3,ENDED_EARLY (not run),round 2 queue
+S5COCO_f0_s0,S5COCO_s0,0,4,ENDED_EARLY (not run),round 2 queue
+S5COCO_f1_s0,S5COCO_s0,1,4,ENDED_EARLY (not run),round 2 queue
+S5COCO_f2_s0,S5COCO_s0,2,4,ENDED_EARLY (not run),round 2 queue
+S5MX_f0_s0,S5MX_s0,0,5,ENDED_EARLY (not run),round 2 queue
+S5MX_f1_s0,S5MX_s0,1,5,ENDED_EARLY (not run),round 2 queue
+S5MX_f2_s0,S5MX_s0,2,5,ENDED_EARLY (not run),round 2 queue
+S5HC_f0_s0,S5HC_s0,0,6,ENDED_EARLY (not run),round 2 queue
+S5HC_f1_s0,S5HC_s0,1,6,ENDED_EARLY (not run),round 2 queue
+S5HC_f2_s0,S5HC_s0,2,6,ENDED_EARLY (not run),round 2 queue
+S5PR_f0_s0,S5PR_s0,0,7,ENDED_EARLY (not run),round 2 queue
+S5PR_f1_s0,S5PR_s0,1,7,ENDED_EARLY (not run),round 2 queue
+S5PR_f2_s0,S5PR_s0,2,7,ENDED_EARLY (not run),round 2 queue
+A1_f0_s0,A1_s0 (R1),0,0,"done (round-1 locked, re-verified)",round 1
+A1_f1_s0,A1_s0 (R1),1,0,"done (round-1 locked, re-verified)",round 1
+A1_f2_s0,A1_s0 (R1),2,0,"done (round-1 locked, re-verified)",round 1
+A2_f0_s0,A2_s0 (R1),0,0,"done (round-1 locked, re-verified)",round 1
+A2_f1_s0,A2_s0 (R1),1,0,"done (round-1 locked, re-verified)",round 1
+A2_f2_s0,A2_s0 (R1),2,0,"done (round-1 locked, re-verified)",round 1
+A3_f0_s0,A3_s0 (R1),0,0,"done (round-1 locked, re-verified)",round 1
+A3_f1_s0,A3_s0 (R1),1,0,"done (round-1 locked, re-verified)",round 1
+A3_f2_s0,A3_s0 (R1),2,0,"done (round-1 locked, re-verified)",round 1

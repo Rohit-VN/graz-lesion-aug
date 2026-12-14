@@ -1,0 +1,292 @@
+{
+  "B": 2000,
+  "arms": {
+    "A1": [
+      0
+    ],
+    "A2": [
+      0
+    ],
+    "A3": [
+      0
+    ]
+  },
+  "audit_present": false,
+  "finished": "2026-12-14T03:20:48.880422+00:00",
+  "git_sha": "9394457c868087f9a28d039bdfaf46d5824327c2",
+  "lock_time": "2026-12-14T03:18Z",
+  "missing": [
+    {
+      "name": "S5_f0_s0",
+      "pri": 1,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S9_f0_s0",
+      "pri": 1,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5CP_f0_s0",
+      "pri": 1,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5DF_f0_s0",
+      "pri": 1,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5_f1_s0",
+      "pri": 1,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S9_f1_s0",
+      "pri": 1,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5CP_f1_s0",
+      "pri": 1,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5DF_f1_s0",
+      "pri": 1,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5_f2_s0",
+      "pri": 1,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S9_f2_s0",
+      "pri": 1,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5CP_f2_s0",
+      "pri": 1,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5DF_f2_s0",
+      "pri": 1,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5_f0_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S9_f0_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5CP_f0_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5DF_f0_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "A1_f0_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5_f1_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S9_f1_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5CP_f1_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5DF_f1_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "A1_f1_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5_f2_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S9_f2_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5CP_f2_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5DF_f2_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "A1_f2_s1",
+      "pri": 2,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "A2_f0_s1",
+      "pri": 3,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "A3_f0_s1",
+      "pri": 3,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "A2_f1_s1",
+      "pri": 3,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "A3_f1_s1",
+      "pri": 3,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "A2_f2_s1",
+      "pri": 3,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "A3_f2_s1",
+      "pri": 3,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5COCO_f0_s0",
+      "pri": 4,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5COCO_f1_s0",
+      "pri": 4,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5COCO_f2_s0",
+      "pri": 4,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5MX_f0_s0",
+      "pri": 5,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5MX_f1_s0",
+      "pri": 5,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5MX_f2_s0",
+      "pri": 5,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5HC_f0_s0",
+      "pri": 6,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5HC_f1_s0",
+      "pri": 6,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5HC_f2_s0",
+      "pri": 6,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5PR_f0_s0",
+      "pri": 7,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5PR_f1_s0",
+      "pri": 7,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    },
+    {
+      "name": "S5PR_f2_s0",
+      "pri": 7,
+      "queue_state": "NOT_RUN",
+      "reason": "ENDED_EARLY"
+    }
+  ],
+  "n_perm": 5000,
+  "seed": 0
+}

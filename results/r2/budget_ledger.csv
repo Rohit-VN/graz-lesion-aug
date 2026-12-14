@@ -3,3 +3,4 @@ time_utc,event,balance_units,source
 2026-12-13T11:01:51Z,r2_wp6_pre_vm_start,71.17,colab usage
 2026-12-13T11:13:22Z,r2_wp6_vm_started,71.17,colab usage
 2026-12-13T11:55:28Z,r2_wp6_chain_launched,69.40,colab usage
+2026-12-14T03:17:44Z,r2_ended_early_no_vm,68.26,colab usage

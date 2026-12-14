@@ -1,0 +1,12 @@
+contrast,family,missing,diff,n_seeds_x,n_seeds_y,lo,hi,lo_seedinfl,hi_seedinfl,p_perm,n_perm,tested,reject,reject_bonf,reject_robust
+S5-A1,0.0,True,,,,,,,,,,False,False,False,False
+S5DF-S9,1.0,True,,,,,,,,,,False,False,False,False
+S5DF-S5CP,1.0,True,,,,,,,,,,False,False,False,False
+S5CP-S9,,True,,,,,,,,,,False,False,False,False
+S9-S5,,True,,,,,,,,,,False,False,False,False
+S5-S5COCO,,True,,,,,,,,,,False,False,False,False
+S5MX-S5CP,,True,,,,,,,,,,False,False,False,False
+S5MX-S5DF,,True,,,,,,,,,,False,False,False,False
+S5HC-S5CP,,True,,,,,,,,,,False,False,False,False
+A3-A2,,False,-0.016666666666666663,1.0,1.0,-0.14999999999999994,0.11167620310465348,-0.1464450607761567,0.11311172744282338,0.8280859570214892,2000.0,False,False,False,False
+A3-A1,,False,-0.10555555555555557,1.0,1.0,-0.2383204467484946,0.04898019529612683,-0.2531276318146777,0.04201652070356651,0.10944527736131934,2000.0,False,False,False,False
