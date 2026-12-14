@@ -1,0 +1,4 @@
+*.pt
+*.safetensors
+.env
+__pycache__/
