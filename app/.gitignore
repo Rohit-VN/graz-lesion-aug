@@ -2,3 +2,5 @@
 *.safetensors
 .env
 __pycache__/
+.venv/
+.local_weights/
