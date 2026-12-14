@@ -16,3 +16,10 @@ __pycache__/
 GIT_DIRTY
 results/NEXT_WAIT_SECONDS
 !reports/figs/
+mirror/
+*.pt
+*.parquet
+*.npy
+*.safetensors
+.env
+.venv/
