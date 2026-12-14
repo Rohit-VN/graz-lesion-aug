@@ -1,8 +1,8 @@
 """Gradio demo: few-shot diffusion augmentation for bone-lesion detection (GRAZPEDWRI-DX).
 
-Runs the fold-0 YOLO11s detectors trained on real data only (A0) and with diffusion-synthetic lesions (A3)
-side by side on CPU. Boxes are drawn at each arm's operating point of 0.1 false positives per image,
-computed from the locked fold-0 out-of-fold test predictions. Research demo, not for clinical use.
+Runs the fold-0 YOLO11s detectors of all five arms (A0 real only, A1 oversampling, A2 copy-paste, A3 diffusion,
+A7 diffusion + empty-inpaint negatives) side by side on CPU. Boxes are drawn at each arm's operating point of 0.1 false
+positives per image, computed from the locked fold-0 out-of-fold test predictions. Research demo, not for clinical use.
 """
 from __future__ import annotations
 
@@ -17,11 +17,12 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 MODEL_REPO = os.environ.get("GLA_MODEL_REPO", "Rohit-VN/graz-lesion-models")
-LOCAL_WEIGHTS = os.environ.get("GLA_LOCAL_WEIGHTS")  # dev only: dir with A0/last.pt, A3/last.pt
+LOCAL_WEIGHTS = os.environ.get("GLA_LOCAL_WEIGHTS")  # dev only: dir with <arm>/last.pt
 GITHUB = "https://github.com/Rohit-VN/graz-lesion-aug"
-ARMS = {"A0": "A0 - real only", "A3": "A3 - real + diffusion (4x)"}
+ARMS = {"A0": "A0 - real only", "A1": "A1 - real oversampled x5", "A2": "A2 - real + Poisson copy-paste",
+        "A3": "A3 - real + diffusion (4x, primary)", "A7": "A7 - A3 + empty-inpaint negatives"}
 THR = json.loads((HERE / "assets" / "thresholds_fold0_0.1fp.json").read_text())
-COLORS = {"A0": (255, 80, 80), "A3": (60, 200, 255)}
+COLORS = {"A0": (255, 80, 80), "A1": (255, 170, 40), "A2": (120, 220, 90), "A3": (60, 200, 255), "A7": (200, 120, 255)}
 
 
 def _weights(arm: str) -> str:
@@ -63,10 +64,13 @@ def detect(img):
     if img is None:
         raise gr.Error("Pick an example or upload a radiograph.")
     im = _prep(img)
-    a0, r0 = _run("A0", im)
-    a3, r3 = _run("A3", im)
-    df = pd.DataFrame(r0 + r3, columns=["arm", "conf", "x0", "y0", "x1", "y1"])
-    return a0, a3, df
+    imgs, rows = [], []
+    for a in ARMS:
+        o, r = _run(a, im)
+        imgs.append(o)
+        rows += r
+    df = pd.DataFrame(rows, columns=["arm", "conf", "x0", "y0", "x1", "y1"])
+    return (*imgs, df)
 
 
 EXAMPLES = sorted(str(p) for p in (HERE / "examples").glob("*.png"))
@@ -81,21 +85,26 @@ with gr.Blocks(title="Few-shot diffusion augmentation for pediatric bone lesions
     gr.Markdown(DISCLAIMER)
     with gr.Tab("Detect"):
         gr.Markdown(
-            "Fold-0 YOLO11s detectors, CPU. Boxes are shown at each arm's **0.1 false positives per image** "
-            f"threshold from the locked fold-0 predictions (A0 conf >= {THR['A0']:.4f}, A3 conf >= {THR['A3']:.4f}). "
+            "Fold-0 YOLO11s detectors of all five arms, CPU. Boxes are shown at each arm's **0.1 false positives "
+            "per image** threshold from the locked fold-0 predictions ("
+            + ", ".join(f"{a} conf >= {THR[a]:.4f}" for a in ARMS) + "). "
             "Examples: `test_host_*` are lesion-free radiographs of fold-0 **test** patients (diffusion empty-inpaint "
             "controls, so they contain no lesion and any box is a false positive); `synthetic_A3_*` are A3 "
             "synthetic training images with an inserted lesion (A3 saw them in training).")
         with gr.Row():
             inp = gr.Image(label="Radiograph", type="numpy", image_mode="L", height=420)
             with gr.Column():
-                btn = gr.Button("Run A0 and A3", variant="primary")
+                btn = gr.Button("Run all arms (A0, A1, A2, A3, A7)", variant="primary")
                 gr.Examples(EXAMPLES, inputs=inp, label="Examples")
+        outs = []
         with gr.Row():
-            o0 = gr.Image(label=ARMS["A0"], height=480)
-            o3 = gr.Image(label=ARMS["A3"], height=480)
+            for a in ("A0", "A1", "A2"):
+                outs.append(gr.Image(label=ARMS[a], height=420))
+        with gr.Row():
+            for a in ("A3", "A7"):
+                outs.append(gr.Image(label=ARMS[a], height=420))
         tbl = gr.Dataframe(label="Detections")
-        btn.click(detect, inp, [o0, o3, tbl], api_name="detect")
+        btn.click(detect, inp, outs + [tbl], api_name="detect")
     with gr.Tab("Generated lesions"):
         gr.Markdown("Synthetic lesions from the fold-0 LoRA-adapted SD 1.5 inpainting model "
                     "(accepted after label-integrity and memorisation gates; box = target site, 2x zoom).")
