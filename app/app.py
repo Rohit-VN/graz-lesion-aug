@@ -16,7 +16,7 @@ import pandas as pd
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
-MODEL_REPO = os.environ.get("GLA_MODEL_REPO", "Rohit-VN/graz-lesion-models")
+MODEL_REPO = os.environ.get("GLA_MODEL_REPO", "Rohit-19/graz-lesion-models")
 LOCAL_WEIGHTS = os.environ.get("GLA_LOCAL_WEIGHTS")  # dev only: dir with <arm>/last.pt
 GITHUB = "https://github.com/Rohit-VN/graz-lesion-aug"
 ARMS = {"A0": "A0 - real only", "A1": "A1 - real oversampled x5", "A2": "A2 - real + Poisson copy-paste",
